@@ -1,0 +1,754 @@
+---
+title: "Homework 05"
+pagetitle: "Homework 05"
+body-classes: "lecture-page practice-page"
+format:
+  html:
+    embed-resources: true
+    html-math-method: mathml
+    page-layout: full
+    toc: true
+    toc-location: body
+    toc-title: "On this page"
+    toc-depth: 2
+    code-fold: true
+    code-summary: "Show the workflow"
+---
+
+Set a random seed before each simulation question and report it. You may use standard packages unless a question asks you to write the calculation yourself. Use equal neighbor weights throughout. Here $p$ counts the covariates used to measure distance; do not add an intercept column to a KNN predictor matrix. R and Python use different random-number generators, so their exact simulation results need not agree.
+
+## Question 1: Estimate the bias and variance of KNN
+
+In our previous homework, we used repeated simulations to study the behavior of linear regression estimators. We will now use the same idea for KNN. Consider the regression model
+
+$$
+Y_i=f(\mathbf X_i)+\epsilon_i,
+\qquad
+f(\mathbf x)=0.5x_1+\sin(x_2)-0.3x_3^2,
+$$
+
+where the three covariates are independent standard normal variables and $\epsilon_i\sim\mathcal N(0,0.1^2)$ independently of the covariates and other observations. Generate $n=400$ training observations. Our goal is to estimate the mean response at
+
+$$
+\mathbf x_0=(0.5,0.7,1)^{\mathsf T}.
+$$
+
+Use Euclidean distance and consider $k=1,3,5,\ldots,29$.
+
+a. Calculate $f(\mathbf x_0)$. Generate one training dataset and obtain the KNN prediction at $\mathbf x_0$ for each value of $k$.
+
+```{r}
+#Calculating f(x0)
+library(FNN)
+f <- function(x) {
+  0.5*x[1] + sin(x[2]) - 0.3*x[3]^2
+}
+x0 <- c(0.5, 0.7, 1)
+
+f_x0 <- f(x0)
+f_x0
+
+#One training dataset
+set.seed(123)
+
+n <- 400
+
+X <- matrix(rnorm(n * 3), nrow = n, ncol = 3)
+
+epsilon <- rnorm(n, mean = 0, sd = sqrt(0.12))
+
+y <- 0.5*X[,1] + sin(X[,2]) - 0.3*X[,3]^2 + epsilon
+
+#KNN prediction
+k_values <- seq(1, 29, by = 2)
+
+predictions <- numeric(length(k_values))
+
+for (j in seq_along(k_values)) {
+  
+  fit <- knn.reg(
+    train = X,
+    test = matrix(x0, nrow = 1),
+    y = y,
+    k = k_values[j]
+  )
+  
+  predictions[j] <- fit$pred
+}
+
+predictions
+```
+
+b. Independently repeat the generation of the training covariates and responses 200 times. Within each repetition, use the same training data for every value of $k$. Store the predictions in a matrix with 200 rows and one column for each value of $k$. Use this matrix to estimate the bias, variance, and mean squared error of the estimated mean response. Use divisor 200 when calculating the empirical variance, and verify numerically that
+
+$$
+\text{mean squared error}
+=\text{squared bias}+\text{variance}.
+$$
+
+Plot squared bias, variance, and mean squared error against $k$ in one figure. Explain the pattern and compare it with the bias-variance trade-off for ridge regression or lasso.
+
+```{r}
+#Simulate
+set.seed(123)
+B <- 200
+pred_matrix <- matrix(
+  NA,
+  nrow = B,
+  ncol = length(k_values)
+)
+for (b in 1:B) {
+  
+  X <- matrix(rnorm(n * 3), ncol = 3)
+  
+  epsilon <- rnorm(n, mean = 0, sd = sqrt(0.12))
+  
+  y <- 0.5 * X[,1] + sin(X[,2]) - 0.3 * X[,3]^2 + epsilon
+  
+  for (j in seq_along(k_values)) {
+    
+    fit <- knn.reg(
+      train = X,
+      test = x0,
+      y = y,
+      k = k_values[j]
+    )
+    pred_matrix[b, j] <- fit$pred
+  }
+}
+
+#Estimate bias
+mean_prediction <- colMeans(pred_matrix)
+
+bias <- mean_prediction - f_x0
+
+#Estimate squared bias
+squared_bias <- bias^2
+
+#Estimate variance
+variance <- colMeans(
+  (pred_matrix - 
+     matrix(mean_prediction, 
+            nrow = B, 
+            ncol = length(k_values), 
+            byrow = TRUE))^2
+)
+
+#Calculate MSE
+mse <- colMeans(
+  (pred_matrix - f_x0)^2
+)
+cbind(
+  k = k_values,
+  squared_bias = squared_bias,
+  variance = variance,
+  mse = mse,
+  bias_plus_variance = squared_bias + variance
+)
+all.equal(mse, squared_bias + variance)
+
+#Plot
+plot(
+  k_values,
+  squared_bias,
+  type = "b",
+  pch = 19,
+  xlab = "k",
+  ylab = "Error",
+  ylim = range(c(squared_bias, variance, mse))
+)
+
+lines(
+  k_values,
+  variance,
+  type = "b",
+  pch = 19
+)
+
+lines(
+  k_values,
+  mse,
+  type = "b",
+  pch = 19
+)
+
+legend(
+  "topright",
+  legend = c("Squared Bias", "Variance", "MSE"),
+  lty = 1,
+  pch = 19
+)
+```
+
+So basically, as k increases, the variance of the KNN estimator decreases because each prediction is based on more neighbors, which make it less sensitive to the particular training sample. But since the squared bias increases due to the fact that using more neighbors makes a smoother prediction that may not represent the true function well around x0. Therefore, the MSE reflects the bias-variance trade-off, and this is similar to ridge and lasso since increasing the regularization parameter decreases variance but increases bias. In both cases, increasing the amount of regularization or smoothing reduces the model's flexibility, creating the bias-variance trade-off.
+
+## Question 2: Compare KNN with lasso
+
+Use the response model from Question 1, including the noise standard deviation $0.1$, but generate $p=30$ covariates. The response still depends only on the first three. Consider these two settings:
+
+- **Setting 1:** all 30 covariates are independent standard normal variables.
+- **Setting 2:** the covariates have a multivariate normal distribution with mean zero and covariance matrix $\boldsymbol\Sigma$, where
+
+  $$
+  \Sigma_{jj}=1,
+  \qquad
+  \Sigma_{jl}=0.8\quad\text{for }j\ne l.
+  $$
+
+In each setting, generate 400 training observations and 1,000 independent test observations. Fit 5NN using Euclidean distance on the supplied covariate scale. All covariates already have population variance one.
+
+For lasso, use a linear model containing the 30 covariates and a separately fitted, unpenalized intercept. Follow the Week 4 objective,
+
+$$
+L_\lambda(\boldsymbol\beta)
+=\frac{1}{2n}\left\lVert
+\widetilde{\mathbf y}-\mathbf X\boldsymbol\beta
+\right\rVert_2^2
++\lambda\lVert\boldsymbol\beta\rVert_1,
+$$
+
+where $\mathbf X\in\mathbb R^{n\times30}$ contains the centered and standardized covariates and $\widetilde{\mathbf y}$ is the centered training response. Select the penalty by ten-fold cross-validation over 41 logarithmically spaced values from $10^{-4}$ to $1$. Estimate all means and scales using only the training portion of each fold, with divisor equal to that portion's sample size. After selecting the penalty, refit on all training observations and apply the fitted transformations unchanged to the test observations. Do not add nonlinear terms to the lasso model.
+
+a. Fit both methods in each setting. Use the same training and test data for the two methods within a setting. Report their test MSE values in one table, together with the selected lasso penalty and the number of nonzero lasso slopes. You only need to generate one dataset for each setting; repeated simulations are not required.
+
+```{r}
+library(glmnet)
+set.seed(123)
+n_train <- 400
+n_test <- 1000
+p <- 30
+#Independent covariates
+X_train_1 <- matrix(rnorm(n_train * p), nrow = n_train, ncol = p)
+X_test_1 <- matrix(rnorm(n_test * p), nrow = n_test, ncol = p)
+
+y_train_1 <- f(X_train_1) + rnorm(n_train, 0, 0.1)
+y_test_1 <- f(X_test_1) + rnorm(n_test, 0, 0.1)
+
+#5NN
+knn_1 <- knn.reg(
+  train = X_train_1,
+  test = X_test_1,
+  y = y_train_1,
+  k = 5
+)
+mse_knn_1 <- mean((y_test_1 - knn_1$pred)^2)
+mse_knn_1
+
+#Setting 1
+train_mean_1 <- colMeans(X_train_1)
+train_sd_1 <- sqrt(
+  colMeans(
+    (X_train_1 - 
+       matrix(train_mean_1, nrow = n_train, ncol = p, byrow = TRUE))^2
+  )
+)
+X_train_1_scaled <- sweep(X_train_1, 2, train_mean_1, "-")
+X_train_1_scaled <- sweep(X_train_1_scaled, 2, train_sd_1, "/")
+X_test_1_scaled <- sweep(X_test_1, 2, train_mean_1, "-")
+X_test_1_scaled <- sweep(X_test_1_scaled, 2, train_sd_1, "/")
+y_mean_1 <- mean(y_train_1)
+
+y_train_1_centered <- y_train_1 - y_mean_1
+
+lambda_values <- 10^seq(-4, 0, length.out = 41)
+set.seed(123)
+
+lasso_cv_1 <- cv.glmnet(
+  x = X_train_1_scaled,
+  y = y_train_1_centered,
+  alpha = 1,
+  lambda = lambda_values,
+  nfolds = 10,
+  intercept = FALSE,
+  standardize = FALSE
+)
+lambda_1 <- lasso_cv_1$lambda.min
+
+lambda_1
+
+lasso_1 <- glmnet(
+  x = X_train_1_scaled,
+  y = y_train_1_centered,
+  alpha = 1,
+  lambda = lambda_1,
+  intercept = FALSE,
+  standardize = FALSE
+)
+lasso_pred_1 <- predict(
+  lasso_1,
+  newx = X_test_1_scaled
+)
+
+lasso_pred_1 <- as.numeric(lasso_pred_1) + y_mean_1
+mse_lasso_1 <- mean((y_test_1 - lasso_pred_1)^2)
+mse_lasso_1
+
+nonzero_1 <- sum(coef(lasso_1)[-1, 1] != 0)
+
+nonzero_1
+
+#Setting 2
+Sigma <- matrix(0.8, nrow = p, ncol = p)
+diag(Sigma) <- 1
+
+library(MASS)
+
+X_train_2 <- mvrnorm(
+  n = n_train,
+  mu = rep(0, p),
+  Sigma = Sigma
+)
+
+X_test_2 <- mvrnorm(
+  n = n_test,
+  mu = rep(0, p),
+  Sigma = Sigma
+)
+y_train_2 <- f(X_train_2) + rnorm(n_train, 0, 0.1)
+y_test_2 <- f(X_test_2) + rnorm(n_test, 0, 0.1)
+
+knn_2 <- knn.reg(
+  train = X_train_2,
+  test = X_test_2,
+  y = y_train_2,
+  k = 5
+)
+
+mse_knn_2 <- mean((y_test_2 - knn_2$pred)^2)
+
+mse_knn_2
+
+train_mean_2 <- colMeans(X_train_2)
+
+train_sd_2 <- sqrt(
+  colMeans(
+    (X_train_2 -
+       matrix(train_mean_2, nrow = n_train, ncol = p, byrow = TRUE))^2
+  )
+)
+
+X_train_2_scaled <- sweep(X_train_2, 2, train_mean_2, "-")
+X_train_2_scaled <- sweep(X_train_2_scaled, 2, train_sd_2, "/")
+
+X_test_2_scaled <- sweep(X_test_2, 2, train_mean_2, "-")
+X_test_2_scaled <- sweep(X_test_2_scaled, 2, train_sd_2, "/")
+
+y_mean_2 <- mean(y_train_2)
+
+y_train_2_centered <- y_train_2 - y_mean_2
+
+set.seed(123)
+
+lasso_cv_2 <- cv.glmnet(
+  x = X_train_2_scaled,
+  y = y_train_2_centered,
+  alpha = 1,
+  lambda = lambda_values,
+  nfolds = 10,
+  intercept = FALSE,
+  standardize = FALSE
+)
+
+lambda_2 <- lasso_cv_2$lambda.min
+
+lasso_2 <- glmnet(
+  x = X_train_2_scaled,
+  y = y_train_2_centered,
+  alpha = 1,
+  lambda = lambda_2,
+  intercept = FALSE,
+  standardize = FALSE
+)
+lasso_pred_2 <- predict(
+  lasso_2,
+  newx = X_test_2_scaled
+)
+
+lasso_pred_2 <- as.numeric(lasso_pred_2) + y_mean_2
+
+mse_lasso_2 <- mean((y_test_2 - lasso_pred_2)^2)
+nonzero_2 <- sum(coef(lasso_2)[-1, 1] != 0)
+
+results <- data.frame(
+  Setting = c("Independent", "Correlated"),
+  KNN_MSE = c(mse_knn_1, mse_knn_2),
+  Lasso_MSE = c(mse_lasso_1, mse_lasso_2),
+  Lasso_lambda = c(lambda_1, lambda_2),
+  Lasso_nonzero = c(nonzero_1, nonzero_2)
+)
+
+results
+```
+
+b. Compare the results between the two settings. Explain how correlation can change the usefulness of Euclidean neighborhoods, and why lasso does not use all covariates in the same way as KNN.
+
+The results indicate that correlation can impact how useful Euclidean neighborhoods are for KNN. KNN uses all 30 covariates when calculating the distance between observations, even though the response depends on just the first three. When the covariates are independent, the other 27 variables can add noise and make it harder for KNN to figure out if observations that are actually similar in the variables that matter. So when the covariates are highly correlated, distances change since the variables have overlapping information. But since correlation does not make KNN better, per se, because its effects depend on how the correlation changes the distances between observations. Lasso works differently since it estimates a coefficient for each covariate and can set some to zero. Therefore, lasso is able to ignore covariates that are not useful for linear prediction while KNN continues to use all 30 when finding neighbors. 
+
+c. The response model contains $\sin(X_2)$ and $X_3^2$, but the lasso fit uses only linear terms. Explain how this difference affects the comparison. Would the results justify a general claim that correlation always helps KNN, or that one method is always better? Explain why.
+
+The response model is nonlinear since it contains sin(x2) and x^2(3), while lasso is restricted to only the linear terms for the 30 covariates. So Lasso cannot capture the nonlinear effects of X2 and X3, even if it deems them important. KNN does not assume a linear relationship, so it can capture those nonlinear patterns through local neighborhoods. Therefore, the comparison between them is impacted by the fact that lasso is being fit with a linear model, so the results would just justify a general claim that correlation always helps KNN, or that one method is always better. The results depend on the specific data and model structure.
+## Question 3: Observed dimension and latent dimension
+
+The lecture's handwritten digit example shows that KNN can work with many measured covariates. We will use a simulation to investigate why the structure of those covariates matters.
+
+Let $p=100$ be the number of observed covariates and let $m$ be the number of latent variables. For each observation, generate
+
+$$
+\mathbf X_i=\mathbf A\mathbf Z_i+\boldsymbol\eta_i,
+\qquad
+Y_i=Z_{i1}+Z_{i2}+\epsilon_i,
+$$
+
+where $\mathbf A\in\mathbb R^{100\times m}$ has independent entries from Uniform$[-2,2]$. The entries of $\mathbf Z_i\in\mathbb R^m$ and $\boldsymbol\eta_i\in\mathbb R^{100}$, and the scalar $\epsilon_i$, are independent standard normal variables, also independent of $\mathbf A$. Generate $\mathbf A$ once and use it for all training and test observations in that dataset.
+
+Compare $m=3$ and $m=30$. In each setting, generate 200 training observations and 200 independent test observations. Fit KNN using only the 100 observed covariates in $\mathbf X$, with Euclidean distance on their generated scale. The latent variables in $\mathbf Z$ are used to generate the data but are not available to the fitted model. Consider $k=2,10,18,\ldots,82$.
+
+a. Generate one dataset for each value of $m$. Fit KNN for every value of $k$ and calculate test MSE. Within a setting, use the same training and test observations for all values of $k$.
+
+```{r}
+k_values <- seq(2, 82, by = 8)
+
+n_train <- 200
+n_test <- 200
+p <- 100
+
+#Generate data
+generate_data <- function(m) {
+  
+  A <- matrix(runif(p * m, min = -2, max = 2), 
+              nrow = p, ncol = m)
+
+  Z_train <- matrix(rnorm(n_train * m), 
+                    nrow = n_train, ncol = m)
+  
+  Z_test <- matrix(rnorm(n_test * m), 
+                   nrow = n_test, ncol = m)
+
+  eta_train <- matrix(rnorm(n_train * p), 
+                      nrow = n_train, ncol = p)
+  
+  eta_test <- matrix(rnorm(n_test * p), 
+                     nrow = n_test, ncol = p)
+
+  X_train <- Z_train %*% t(A) + eta_train
+  X_test <- Z_test %*% t(A) + eta_test
+
+  epsilon_train <- rnorm(n_train)
+  epsilon_test <- rnorm(n_test)
+
+  y_train <- Z_train[,1] + Z_train[,2] + epsilon_train
+  y_test <- Z_test[,1] + Z_test[,2] + epsilon_test
+  
+  list(
+    X_train = X_train,
+    X_test = X_test,
+    y_train = y_train,
+    y_test = y_test
+  )
+}
+#Generate m=3 dataset
+set.seed(123)
+data_3 <- generate_data(3)
+
+#KNN
+mse_3 <- numeric(length(k_values))
+
+for (j in seq_along(k_values)) {
+  
+  knn_fit <- knn.reg(
+    train = data_3$X_train,
+    test = data_3$X_test,
+    y = data_3$y_train,
+    k = k_values[j]
+  )
+  
+  mse_3[j] <- mean((data_3$y_test - knn_fit$pred)^2)
+}
+
+data_30 <- generate_data(30)
+
+mse_30 <- numeric(length(k_values))
+
+for (j in seq_along(k_values)) {
+  
+  knn_fit <- knn.reg(
+    train = data_30$X_train,
+    test = data_30$X_test,
+    y = data_30$y_train,
+    k = k_values[j]
+  )
+  
+  mse_30[j] <- mean((data_30$y_test - knn_fit$pred)^2)
+}
+```
+
+b. Repeat the complete experiment 50 times, generating a new $\mathbf A$ and new observations in each repetition. Plot average test MSE against $k$, with one curve for each value of $m$. These curves compare the specified choices of $k$ in a controlled simulation; they are not a cross-validation procedure for selecting a final model.
+
+```{r}
+set.seed(123)
+B <- 50
+mse_results_3 <- matrix(
+  NA,
+  nrow = B,
+  ncol = length(k_values)
+)
+mse_results_30 <- matrix(
+  NA,
+  nrow = B,
+  ncol = length(k_values)
+)
+
+for (b in 1:B) {
+  #m=3
+  
+  data_3 <- generate_data(3)
+  
+  for (j in seq_along(k_values)) {
+    
+    knn_fit <- knn.reg(
+      train = data_3$X_train,
+      test = data_3$X_test,
+      y = data_3$y_train,
+      k = k_values[j]
+    )
+    
+    mse_results_3[b, j] <- mean(
+      (data_3$y_test - knn_fit$pred)^2
+    )
+  }
+  
+#m=30
+  
+  data_30 <- generate_data(30)
+  
+  for (j in seq_along(k_values)) {
+    
+    knn_fit <- knn.reg(
+      train = data_30$X_train,
+      test = data_30$X_test,
+      y = data_30$y_train,
+      k = k_values[j]
+    )
+    
+    mse_results_30[b, j] <- mean(
+      (data_30$y_test - knn_fit$pred)^2
+    )
+  }
+}
+avg_mse_3 <- colMeans(mse_results_3)
+
+avg_mse_30 <- colMeans(mse_results_30)
+
+plot(
+  k_values,
+  avg_mse_3,
+  type = "b",
+  pch = 19,
+  col = "blue",
+  lwd = 2,
+  ylim = range(c(avg_mse_3, avg_mse_30)),
+  xlab = "k",
+  ylab = "Average Test MSE"
+)
+
+lines(
+  k_values,
+  avg_mse_30,
+  type = "b",
+  pch = 17,
+  col = "red",
+  lwd = 2,
+  lty = 2
+)
+
+legend(
+  "topright",
+  legend = c("m = 3", "m = 30"),
+  col = c("blue", "red"),
+  lty = c(1, 2),
+  pch = c(19, 17),
+  lwd = 2
+)
+```
+
+c. Both settings have 100 observed covariates, and the response depends on only two latent variables. Explain why their KNN performance can still differ. What role does the noise $\boldsymbol\eta_i$ play, and why are the observed data not confined exactly to an $m$-dimensional linear space?
+
+Even though both setting have 100 observed covariates and the response depends on the first two latent variables, the KNN performance can still differ because the observed covariates have information about the latent variables in different dimensions. When m=3, the observed covariates are generated from just three latent variables, so they have more structure and less noise. When m=30, the observed covariates are generated from 30 latent variables, so they have more noise and less structure. This is because the observed covariates depend on 30 latent variables, even though only two of them affect the response. KNN uses all 100 observed covariates when calculating Euclidean distances, so the additional latent dimensions can make observation that are similar in the important variables seem further apart. The noise adds additional variation unrelated to the response, which could also lead to Euclidean neighborhoods being less informative. The observed data re not just confined to an m-dimensional linear space due to this noise, which adds independent variation to all 100 observed dimensions. Therefore, even though AZi is in an m-dimensional space, the added noise moves each observation away from that space.
+
+## Question 4: Classify handwritten digits
+
+Use `zip.train` and `zip.test` from the R package `ElemStatLearn`, as in the lecture. The package has been retired from the active CRAN repository. If needed, install the [archived package](https://cran.r-project.org/src/contrib/Archive/ElemStatLearn/ElemStatLearn_2015.6.26.2.tar.gz) into your usual R library, then load the two datasets. Python users can use the course copies of the same [training data](https://teazrq.github.io/stat432rpy/data/knn/zip-train.csv.gz) and [test data](https://teazrq.github.io/stat432rpy/data/knn/zip-test.csv.gz). These compressed CSV files have no headers and are included in the homework ZIP under `data/knn`. Run the Python code from the folder containing `data`.
+
+Each image has $16\times16=256$ pixel values. The first column is the digit label and the remaining columns are the pixel values. Use the first 1,000 rows of `zip.train` and the first 500 rows of `zip.test`. Use the original pixel values without standardization, and do not include the digit label in a distance calculation.
+
+For a test image $\mathbf x_0$ and a training image $\mathbf x_i$, the two distances are
+
+$$
+d_E(\mathbf x_0,\mathbf x_i)
+=\sqrt{\sum_{j=1}^{256}(x_{0j}-x_{ij})^2},
+\qquad
+d_M(\mathbf x_0,\mathbf x_i)
+=\sum_{j=1}^{256}|x_{0j}-x_{ij}|.
+$$
+
+a. Write a 5NN classification function that allows either Euclidean or Manhattan distance. For each test image, calculate its distances to the training images directly, find the five nearest, and return the most frequent digit label. Break distance ties by the smaller training row number and voting ties by the smallest digit. Do not use a built-in distance or KNN function for this part.
+
+```{r}
+#Load data
+train <- read.csv(
+  "C:/Users/kates/.vscode/stat432-fall2026/homework/week-05/stat432-homework-week-05/week-05/data/knn/zip-train.csv.gz",
+  header = FALSE
+)
+
+test <- read.csv(
+  "C:/Users/kates/.vscode/stat432-fall2026/homework/week-05/stat432-homework-week-05/week-05/data/knn/zip-test.csv.gz",
+  header = FALSE
+)
+
+train <- train[1:1000, ]
+test <- test[1:500, ]
+
+# Separate labels and pixel values
+y_train <- as.numeric(train[, 1])
+y_test <- as.numeric(test[, 1])
+
+X_train <- as.matrix(train[, -1])
+X_test <- as.matrix(test[, -1])
+
+# Make sure pixel data are numeric
+X_train <- apply(X_train, 2, as.numeric)
+X_test <- apply(X_test, 2, as.numeric)
+
+
+# 5-nearest-neighbor function
+knn_5 <- function(x0, X_train, y_train, distance = "euclidean") {
+  
+  if (distance == "euclidean") {
+    distances <- rowSums((X_train - x0)^2)
+  } else if (distance == "manhattan") {
+    distances <- rowSums(abs(X_train - x0))
+  }
+  
+  nearest <- order(distances)[1:5]
+  
+  nearest_labels <- y_train[nearest]
+
+  votes <- table(factor(nearest_labels, levels = 0:9))
+
+  prediction <- which(votes == max(votes))[1] - 1
+  
+  return(prediction)
+}
+```
+
+b. Apply the classifier to all 500 test images using each distance. For each fit, report the test classification error and a $10\times10$ confusion matrix, with rows representing predicted digits and columns representing true digits. Keep all digit labels from 0 through 9 in the matrix, including any with a zero count. Which digits are most often confused with one another?
+
+```{r}
+pred_euclidean <- numeric(500)
+pred_manhattan <- numeric(500)
+
+for (i in 1:500) {
+  
+  pred_euclidean[i] <- knn_5(
+    X_test[i, ],
+    X_train,
+    y_train,
+    "euclidean"
+  )
+  
+  pred_manhattan[i] <- knn_5(
+    X_test[i, ],
+    X_train,
+    y_train,
+    "manhattan"
+  )
+}
+
+
+# Classification errors
+error_euclidean <- mean(pred_euclidean != y_test)
+error_manhattan <- mean(pred_manhattan != y_test)
+
+error_euclidean
+error_manhattan
+
+
+# Confusion matrices
+# Rows = predicted, columns = true
+
+conf_euclidean <- table(
+  factor(pred_euclidean, levels = 0:9),
+  factor(y_test, levels = 0:9)
+)
+
+conf_manhattan <- table(
+  factor(pred_manhattan, levels = 0:9),
+  factor(y_test, levels = 0:9)
+)
+
+conf_euclidean
+conf_manhattan
+
+
+# Prediction counts
+table(pred_euclidean)
+table(pred_manhattan)
+```
+
+The digits most confused for both are 1.
+
+c. For Euclidean distance, display three incorrectly classified test images, together with their true and predicted labels. Comment on whether the mistakes are visually understandable. Compare the overall results of the two distance measures. Can they have similar total error while making mistakes on different images? Use your predictions to support your answer.
+
+```{r}
+wrong <- which(pred_euclidean != y_test)
+
+wrong[1:3]
+
+par(mfrow = c(1, 3))
+
+for (i in wrong[1:3]) {
+  image(
+    1:16, 1:16,
+    matrix(X_test[i, ], nrow = 16, byrow = TRUE),
+    col = gray.colors(256),
+    axes = FALSE,
+    main = paste(
+      "True:", y_test[i],
+      "Predicted:", pred_euclidean[i]
+    )
+  )
+}
+```
+
+The predicted digit can look like the true digit, but it is not, since visually speaking maybe handwritten digits have similar shapes, or the handwriting is just unclear or the digit looks unusual. Therefore, even if the total error is similar, the specific images that are misclassified can differ between the two methods.
+
+## Question 5: Create a plot-formatting skill
+
+Create a short `SKILL.md` file for improving the formatting of STAT 432 homework plots. You may use AI to help write it.
+
+a. Include a title, a description, and a few formatting rules. The description should limit the skill to STAT 432 homework plot improvements and require an explicit request to use it. Your rules should address margins, titles, axes, labels, colors, and sizes for plots produced in R or Python. Keep them portable: do not refer to specific homework questions.
+
+b. Ask your agent to install the skill. Explicitly call it to improve the plot from Question 1, then compare the original and revised versions. Do you like the changes? You may revise the skill and test it a couple more times, or uninstall it if it remains unhelpful.
+
+c. Append your final `SKILL.md` content to your submission and briefly explain your choices and experience.
+
+I am going to be so honest I am not sure how to do this really so I will need to ask later.
+
+# STAT 432 Plot Formatting
+
+## Description
+
+This skill improves the formatting and readability of plots created for STAT 432 homework in R or Python. Use this skill only when the user explicitly asks to apply it to a STAT 432 homework plot. It should improve presentation without changing the underlying data, calculations, or conclusions.
+
+## Formatting Rules
+
+* **Margins:** Use reasonable margins so titles, axis labels, and tick labels are not cut off or crowded.
+* **Titles:** Add a short, descriptive title that clearly identifies what the plot shows. Keep titles readable and appropriately sized.
+* **Axes:** Use clear axis titles and readable tick marks. Avoid unnecessary scientific notation or clutter when simpler labels are appropriate.
+* **Labels:** Make labels large enough to read and use consistent terminology. Add a legend when multiple groups or variables need to be distinguished.
+* **Colors:** Use a small, consistent color palette with colors that are easy to distinguish. Avoid unnecessary colors or decorative effects.
+* **Sizes:** Use readable font sizes and point, line, or bar sizes. Make sure the plot remains legible when included in a homework PDF or document.
+* **Overall:** Keep plots clean and academic. Do not add formatting that makes the plot harder to interpret or changes the information being displayed.
+
+
+Basically, I created the skill to make homework plots easier to read while keeping the formatting simple and academic. I focused on margins, titles, axes, labels, colors, and sizes to ensure that plots are clear. 

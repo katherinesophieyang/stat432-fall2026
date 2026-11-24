@@ -1,0 +1,481 @@
+---
+title: "Homework 10"
+pagetitle: "Homework 10"
+body-classes: "lecture-page practice-page"
+format:
+  html:
+    embed-resources: true
+    html-math-method: mathml
+    page-layout: full
+    toc: true
+    toc-location: body
+    toc-title: "On this page"
+    toc-depth: 2
+---
+
+Solutions for Questions 1 and 2 will be available after Monday, November 2, 2026. No solution will be provided for Question 3.
+
+Use the RLT package for Questions 1 and 2: `RLT` in R or `rlt` in Python. The node-size parameter is `nmin` in R and `min_samples_leaf` in Python; both stop splitting a node when it contains at most that many observations. The candidate-predictor parameter is `mtry` in both languages. Use ordinary random forests, with reinforcement turned off.
+
+## Question 1: Bias-variance trade-off simulation
+
+Two important tuning parameters of random forests are node size and `mtry`. We have performed some preliminary analysis in class. The goal of this question is to perform a larger simulation study for these two tuning parameters.
+
+Consider a regression model with five jointly normally distributed predictors. Each predictor has mean 0 and variance 1, and the correlation between any two different predictors is 0.3. The response is
+
+$$
+Y=X_1+X_3+X_5+\varepsilon,
+\qquad \varepsilon\sim N(0,1),
+$$
+
+where the noise is independent of the predictors. Thus the true regression function is $f(\mathbf{x})=x_1+x_3+x_5$.
+
+a. Set up a simulation study with 100 repetitions. Generate 200 test predictor vectors once and keep them fixed. In each repetition, generate 200 new training observations and use the same training data for all tuning settings. Fit 500-tree forests, drawing 200 observations with replacement for each tree. Make the following two comparisons:
+
+   - Fix `mtry` at 3 and vary node size over $1,5,10,20,30$.
+   - Fix node size at 10 and vary `mtry` over $1,2,3,4,5$.
+
+   Leave all other fitting parameters at their defaults. Record the predictions at each test point across repetitions. For each setting, estimate the squared bias and variance at each test point, then average them over the 200 test points. Compare predictions with $f(\mathbf{x})$ when estimating bias. Produce two figures, one for each tuning parameter, showing the averaged squared bias and variance. Set a random seed and report it.
+```{r}
+# Load packages
+library(MASS)
+library(randomForest)
+
+# Set seed
+set.seed(43251)
+
+# -----------------------------------
+# Simulation settings
+# -----------------------------------
+
+n_train <- 200
+n_test <- 200
+n_reps <- 100
+p <- 5
+
+node_sizes <- c(1, 5, 10, 20, 30)
+mtry_values <- c(1, 2, 3, 4, 5)
+
+# -----------------------------------
+# Create covariance matrix
+# -----------------------------------
+
+# All predictors have variance 1
+# All pairs of predictors have correlation 0.3
+Sigma <- matrix(0.3, nrow = p, ncol = p)
+diag(Sigma) <- 1
+
+# -----------------------------------
+# Generate fixed test data ONCE
+# -----------------------------------
+
+X_test <- mvrnorm(
+  n = n_test,
+  mu = rep(0, p),
+  Sigma = Sigma
+)
+
+# True regression function
+f_test <- X_test[, 1] + X_test[, 3] + X_test[, 5]
+
+# -----------------------------------
+# Store predictions
+# -----------------------------------
+
+# Each array has:
+# dimension 1 = repetition
+# dimension 2 = test observation
+# dimension 3 = tuning parameter setting
+
+node_predictions <- array(
+  NA,
+  dim = c(n_reps, n_test, length(node_sizes))
+)
+
+mtry_predictions <- array(
+  NA,
+  dim = c(n_reps, n_test, length(mtry_values))
+)
+
+# -----------------------------------
+# Run the simulation
+# -----------------------------------
+
+for (rep in 1:n_reps) {
+
+  # Generate new training predictors
+  X_train <- mvrnorm(
+    n = n_train,
+    mu = rep(0, p),
+    Sigma = Sigma
+  )
+
+  # Generate new response
+  y_train <- X_train[, 1] +
+             X_train[, 3] +
+             X_train[, 5] +
+             rnorm(n_train, mean = 0, sd = 1)
+
+  # -------------------------------
+  # Fix mtry = 3, vary node size
+  # -------------------------------
+
+  for (i in seq_along(node_sizes)) {
+
+    fit <- randomForest(
+      x = X_train,
+      y = y_train,
+      ntree = 500,
+      mtry = 3,
+      nodesize = node_sizes[i],
+      replace = TRUE,
+      sampsize = n_train
+    )
+
+    node_predictions[rep, , i] <- predict(fit, X_test)
+  }
+
+  # -------------------------------
+  # Fix node size = 10, vary mtry
+  # -------------------------------
+
+  for (i in seq_along(mtry_values)) {
+
+    fit <- randomForest(
+      x = X_train,
+      y = y_train,
+      ntree = 500,
+      mtry = mtry_values[i],
+      nodesize = 10,
+      replace = TRUE,
+      sampsize = n_train
+    )
+
+    mtry_predictions[rep, , i] <- predict(fit, X_test)
+  }
+}
+
+# -----------------------------------
+# Calculate average squared bias
+# and average variance
+# -----------------------------------
+
+node_bias <- numeric(length(node_sizes))
+node_variance <- numeric(length(node_sizes))
+
+for (i in seq_along(node_sizes)) {
+
+  predictions <- node_predictions[, , i]
+
+  # Mean prediction at each test point
+  mean_prediction <- colMeans(predictions)
+
+  # Squared bias at each test point, then average
+  node_bias[i] <- mean((mean_prediction - f_test)^2)
+
+  # Variance at each test point, then average
+  node_variance[i] <- mean(apply(predictions, 2, var))
+}
+
+
+mtry_bias <- numeric(length(mtry_values))
+mtry_variance <- numeric(length(mtry_values))
+
+for (i in seq_along(mtry_values)) {
+
+  predictions <- mtry_predictions[, , i]
+
+  # Mean prediction at each test point
+  mean_prediction <- colMeans(predictions)
+
+  # Squared bias at each test point, then average
+  mtry_bias[i] <- mean((mean_prediction - f_test)^2)
+
+  # Variance at each test point, then average
+  mtry_variance[i] <- mean(apply(predictions, 2, var))
+}
+
+# -----------------------------------
+# Figure 1: Vary node size
+# -----------------------------------
+
+plot(
+  node_sizes,
+  node_bias,
+  type = "b",
+  ylim = range(c(node_bias, node_variance)),
+  xlab = "Node Size",
+  ylab = "Average",
+  main = "Squared Bias and Variance by Node Size"
+)
+
+lines(
+  node_sizes,
+  node_variance,
+  type = "b",
+  lty = 2
+)
+
+legend(
+  "topright",
+  legend = c("Squared Bias", "Variance"),
+  lty = c(1, 2),
+  pch = 1
+)
+
+# -----------------------------------
+# Figure 2: Vary mtry
+# -----------------------------------
+
+plot(
+  mtry_values,
+  mtry_bias,
+  type = "b",
+  ylim = range(c(mtry_bias, mtry_variance)),
+  xlab = "mtry",
+  ylab = "Average",
+  main = "Squared Bias and Variance by mtry"
+)
+
+lines(
+  mtry_values,
+  mtry_variance,
+  type = "b",
+  lty = 2
+)
+
+legend(
+  "topright",
+  legend = c("Squared Bias", "Variance"),
+  lty = c(1, 2),
+  pch = 1
+)
+```
+
+b. Discuss your results in terms of the bias-variance trade-off:
+
+   - How does a large node size, such as 30, affect the fit in this example?
+   - What are the benefits and drawbacks of using a large `mtry` value?
+   - If each tree instead sampled 100 observations with replacement, would you expect the preferred node size to shift toward smaller or larger values? Explain your reasoning. You may use an additional simulation to help, but a particular pattern is not guaranteed.
+   
+A large node size, such as 30, makes the trees less flexible and produces smoother predictions, and this can reduce variance but increase bias because the model may underfit the relationship between the predictors and response. A large mtry allows more predictors to be considered at each split, and this can reduce bias by making it more likely that important predictors are selected, but it can increase variance because the trees become more similar. In this simulation, squared bias decreased and variance increased as mtry increased, so iff each tree sampled only 100 observations rather than 200 wih replacement, I would expect the preferred node size to prefer smaller values, as with fewer observations, a large node size would be more restrictive, while a smaller node size would allow the trees to remain flexible.
+
+## Question 2: Tuning random forests for MNIST
+
+Use `mnist-first2000.csv.gz` from the combined ZIP. It contains 2,000 MNIST observations, with the digit label `Digit` and 784 pixel values.
+
+- From the first 1,000 observations, keep digits 1, 6, and 7 as the training data. From the remaining 1,000 observations, keep the same digits as the test data.
+- Fit PCA to the training pixels, centering but not scaling them. Use the first 20 principal components as predictors, and project the test observations using the same training means and loadings.
+
+Complete the following tasks using RLT classification forests with 1,000 trees. For each tree, draw a bootstrap sample of the same size as the training set.
+
+a. Fit a random forest with the default `mtry` and node-size settings. Report the out-of-bag (OOB) misclassification rate.
+```{r}
+library(RLT)
+
+set.seed(43251)
+
+# Read the data
+mnist <- read.csv("C:/Users/kates/.vscode/stat432-fall2026/homework/week-10/data/mnist-first2000.csv.gz")
+
+# First 1,000 observations: training
+train_all <- mnist[1:1000, ]
+
+# Remaining 1,000 observations: test
+test_all <- mnist[1001:2000, ]
+
+# Keep only digits 1, 6, and 7
+train <- train_all[train_all$Digit %in% c(1, 6, 7), ]
+test <- test_all[test_all$Digit %in% c(1, 6, 7), ]
+
+# Separate labels and pixels
+y_train <- factor(train$Digit)
+X_train <- as.matrix(train[, -which(names(train) == "Digit")])
+
+y_test <- factor(test$Digit)
+X_test <- as.matrix(test[, -which(names(test) == "Digit")])
+
+# Fit PCA using training data only
+# center = TRUE and scale. = FALSE
+pca_fit <- prcomp(
+  X_train,
+  center = TRUE,
+  scale. = FALSE
+)
+
+# Keep the first 20 principal components
+train_pc <- pca_fit$x[, 1:20]
+
+# Project the test data using the TRAINING PCA
+test_pc <- predict(
+  pca_fit,
+  newdata = X_test
+)[, 1:20]
+# Fit the default forest
+default_fit <- RLT(
+  x = train_pc,
+  y = y_train,
+  model = "classification",
+  ntrees = 1000,
+  resample.prob = 1,
+  replacement = TRUE,
+  importance = TRUE
+)
+
+# Look at all OOB errors
+default_fit$AllError
+
+default_oob <- tail(default_fit$AllError, 1)
+
+default_oob
+```
+
+
+b. Construct a grid of `mtry` and node-size values to tune the model. Select the setting using OOB misclassification rate. Report the OOB error for each setting and the selected values. Calculate and present the selected forest's OOB permutation variable importance for the 20 principal components. Comment on your results.
+```{r}
+# Values to try
+mtry_values <- c(1, 5, 10, 15, 20)
+node_sizes <- c(1, 5, 10, 20)
+
+# Store OOB results
+tuning_results <- data.frame(
+  mtry = numeric(),
+  node_size = numeric(),
+  OOB_error = numeric()
+)
+
+# Keep track of the best setting
+best_oob <- Inf
+best_mtry <- NA
+best_node_size <- NA
+best_importance <- NULL
+
+# Try every combination
+for (mtry_value in mtry_values) {
+  
+  for (node_size in node_sizes) {
+    
+    cat(
+      "Running mtry =", mtry_value,
+      "and node size =", node_size, "\n"
+    )
+    
+    # Fit the forest
+    fit <- RLT(
+      x = train_pc,
+      y = y_train,
+      model = "classification",
+      ntrees = 1000,
+      mtry = mtry_value,
+      nmin = node_size,
+      replacement = TRUE,
+      resample.prob = 1,
+      importance = TRUE
+    )
+    
+    # Get final OOB misclassification rate
+    oob_error <- tail(fit$AllError[, 1], 1)
+    
+    # Save OOB result
+    tuning_results <- rbind(
+      tuning_results,
+      data.frame(
+        mtry = mtry_value,
+        node_size = node_size,
+        OOB_error = oob_error
+      )
+    )
+    
+    # Save information if this is the best model so far
+    if (oob_error < best_oob) {
+      best_oob <- oob_error
+      best_mtry <- mtry_value
+      best_node_size <- node_size
+      best_importance <- fit$VarImp
+    }
+    
+    # Remove the large forest from memory
+    rm(fit)
+    gc()
+  }
+}
+
+# Show OOB error for every setting
+tuning_results
+
+# Show the selected tuning values
+best_mtry
+best_node_size
+best_oob
+
+# Create variable importance table
+importance_results <- data.frame(
+  PC = paste0("PC", 1:20),
+  Importance = best_importance
+)
+importance_results
+```
+
+c. Apply the selected model to the test data and report the misclassification rate and confusion matrix. Use the test labels only for this final assessment.
+```{r}
+# -----------------------------------
+# Part 3: Test set evaluation
+# -----------------------------------
+
+# Fit the final forest using the selected settings
+final_fit <- RLT(
+  x = train_pc,
+  y = y_train,
+  model = "classification",
+  ntrees = 1000,
+  mtry = best_mtry,
+  nmin = best_node_size,
+  replacement = TRUE,
+  resample.prob = 1,
+  importance = FALSE
+)
+
+# Predict the test data
+test_prediction <- predict(
+  final_fit,
+  test_pc
+)
+
+# Extract the predicted classes
+predicted_class <- test_prediction$Prediction
+
+# Calculate the test misclassification rate
+test_error <- mean(predicted_class != y_test)
+
+# Print the misclassification rate
+test_error
+
+# Create the confusion matrix
+confusion_matrix <- table(
+  Actual = y_test,
+  Predicted = predicted_class
+)
+
+confusion_matrix
+```
+## Question 3: Planning a random-forest analysis skill
+
+In earlier homework, some students wrote long skill files with detailed instructions, while others wrote short skills emphasizing their specific requirements or references. These approaches may perform differently depending on the AI and the task. A capable AI may already know standard ways to perform an analysis, so some instructions may be redundant, add little value, or sometimes make the analysis worse. It may be more useful to specify your personal choices for the analysis. An AI with more limited knowledge may benefit from detailed instructions that remind it of the steps to perform.
+
+a. Write one paragraph describing how you would write a skill that directs an AI to perform a random-forest analysis and produce a report for a future dataset. Discuss how you would balance standard analysis instructions with your personal preferences, considering the AI's capabilities.
+
+b. Provide **10 instructions** you would consider including in the skill, **ordered from the most basic instructions to the more personal preferences**. Your list may cover computation, tuning, tables, figures, interpretation, presentation, or other aspects of a random-forest report.
+
+You only need to discuss how the skill should be written. You are not required to write a complete skill file or test it.
+Very basic version but I would write a random-forest skill by balancing general analysis steps with instructions that reflect my personal preferences. I would include important requirements that could affect the analysis, such as how to tune the model and present the results. For a less capable AI, more detailed instructions may be useful to ensure that important steps are not missed. For a more capable AI, since it usually alreadyy knows the genrral information, then I do not need to be as detailed, but rather just say my preferences and such. Overall, I would keep the skill focused and provide more specific instructions where my preferences differ from a standard analysis.
+
+1. Check whether the response variable and predictors are appropriate for a random-forest analysis.
+2. Identify whether the task is a regression or classification problem.
+3. Check the data for missing values and other issues before fitting the model.
+4. Fit an initial random forest as a baseline model.
+5. Tune important parameters, such as `mtry` and node size, using an appropriate validation method.
+6. Use the chosen model to evaluate predictive performance.
+7. Calculate and present variable importance measures.
+8. Include tables or figures that clearly summarize model performance and important results.
+9. Interpret the results in simple language and explain what they mean for the problem.
+10. Keep the report concise, use clear formatting, and avoid unnecessarily complicated code or explanations.

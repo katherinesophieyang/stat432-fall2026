@@ -22,6 +22,172 @@ Use `saheart.csv` from the combined ZIP. As in Homework 7, predict `chd` using t
 Compare SVMs with a linear kernel, polynomial kernels of degrees 2 (quadratic), 3, and 4, and a radial basis kernel. Choose **no more than 20 candidate settings in total** across these kernels. Vary the cost $C$ for each kernel and the radial scale $\gamma$ for the radial kernel. State any other kernel settings you hold fixed.
 
 Divide the observations into five folds yourself and use the same folds for all candidates. Standardize predictors using only the fitting observations in each fold. Report the candidate settings and their mean cross-validation misclassification rates. Which kernel and settings do you prefer? Give a brief justification.
+```{r}
+library(e1071)
+
+# Read data
+data <- read.csv("C:/Users/kates/.vscode/stat432-fall2026/homework/week-09/data/saheart.csv")
+
+# Use the required famhist coding
+if (is.factor(data$famhist) || is.character(data$famhist)) {
+  data$famhist <- ifelse(data$famhist == "Absent", 1,
+                         ifelse(data$famhist == "Present", 2, NA))
+}
+
+# Response and predictors
+predictors <- c(
+  "sbp", "tobacco", "ldl", "adiposity", "famhist",
+  "typea", "obesity", "alcohol", "age"
+)
+
+X <- as.matrix(data[, predictors])
+y <- factor(data$chd)
+
+stopifnot(!anyNA(X), !anyNA(y))
+stopifnot(all(y %in% c("0", "1")))
+
+# Create five stratified folds and reuse them for every candidate
+set.seed(43251)
+
+fold_id <- integer(nrow(data))
+
+for (class in levels(y)) {
+  idx <- which(y == class)
+  fold_id[idx] <- sample(rep(1:5, length.out = length(idx)))
+}
+
+# Define 20 candidate settings
+candidates <- rbind(
+  # Linear: 3 settings
+  data.frame(kernel = "linear", degree = 0,
+             cost = c(0.1, 1, 10), gamma = NA_real_),
+
+  # Polynomial: 9 settings
+  do.call(rbind, lapply(2:4, function(d) {
+    data.frame(kernel = "polynomial", degree = d,
+               cost = c(0.1, 1, 10),
+               gamma = rep(1 / ncol(X), 3))
+  })),
+
+  # Radial: 8 settings
+  expand.grid(
+    kernel = "radial",
+    degree = 0,
+    cost = c(0.1, 1, 10, 100),
+    gamma = c(0.01, 0.1)
+  )
+)
+
+# Store the CV errors
+fold_errors <- matrix(
+  NA_real_,
+  nrow = nrow(candidates),
+  ncol = 5
+)
+
+# Five-fold cross-validation
+for (i in seq_len(nrow(candidates))) {
+
+  for (fold in 1:5) {
+
+    train_idx <- which(fold_id != fold)
+    test_idx  <- which(fold_id == fold)
+
+    # Standardize using training observations only
+    X_train <- X[train_idx, , drop = FALSE]
+    X_test  <- X[test_idx, , drop = FALSE]
+
+    center <- colMeans(X_train)
+    scales <- apply(X_train, 2, sd)
+    scales[scales == 0] <- 1
+
+    X_train <- sweep(X_train, 2, center, "-")
+    X_train <- sweep(X_train, 2, scales, "/")
+
+    X_test <- sweep(X_test, 2, center, "-")
+    X_test <- sweep(X_test, 2, scales, "/")
+
+    # Fit the candidate SVM
+    if (candidates$kernel[i] == "linear") {
+
+      model <- svm(
+        x = X_train, y = y[train_idx],
+        type = "C-classification",
+        kernel = "linear",
+        cost = candidates$cost[i],
+        scale = FALSE
+      )
+
+    } else if (candidates$kernel[i] == "polynomial") {
+
+      model <- svm(
+        x = X_train, y = y[train_idx],
+        type = "C-classification",
+        kernel = "polynomial",
+        degree = candidates$degree[i],
+        cost = candidates$cost[i],
+        gamma = candidates$gamma[i],
+        coef0 = 1,
+        scale = FALSE
+      )
+
+    } else {
+
+      model <- svm(
+        x = X_train, y = y[train_idx],
+        type = "C-classification",
+        kernel = "radial",
+        cost = candidates$cost[i],
+        gamma = candidates$gamma[i],
+        scale = FALSE
+      )
+    }
+
+    # Predict the held-out fold
+    predictions <- predict(model, X_test)
+
+    fold_errors[i, fold] <- mean(predictions != y[test_idx])
+  }
+}
+
+# Summarize the mean CV misclassification rates
+results <- candidates
+results$fold1 <- fold_errors[, 1]
+results$fold2 <- fold_errors[, 2]
+results$fold3 <- fold_errors[, 3]
+results$fold4 <- fold_errors[, 4]
+results$fold5 <- fold_errors[, 5]
+results$mean_CV_error <- rowMeans(fold_errors)
+
+# Show the results from lowest to highest CV error
+results <- results[order(results$mean_CV_error), ]
+
+print(results, row.names = FALSE)
+
+# Preferred candidate
+best <- results[1, ]
+
+cat("\nPreferred kernel:", best$kernel, "\n")
+cat("Cost C:", best$cost, "\n")
+
+if (best$kernel == "polynomial") {
+  cat("Degree:", best$degree, "\n")
+}
+
+if (best$kernel == "radial") {
+  cat("Gamma:", best$gamma, "\n")
+}
+
+if (best$kernel == "polynomial") {
+  cat("Gamma:", best$gamma, "\n")
+  cat("Coefficient (coef0): 1\n")
+}
+
+cat("Mean CV misclassification rate:",
+    round(best$mean_CV_error, 4), "\n")
+```
+
+From this, we prefer a radial kernel with C=10, gamma = 0.01, as it had the lowest mean CV classification rate, which is 0.262. Identical folds and standardization were used, so the best error rate was comparable.
 
 ## Question 2: Write and use a short SVM analysis skill
 
