@@ -17,6 +17,9 @@ format:
 execute:
   warning: false
   message: false
+
+project:
+  execute-dir: project
 ---
 
 Links:
@@ -36,9 +39,10 @@ Katherine Yang (NetID: kyang53, GitHub: katherinesophieyang)
 ## Data preparation and exploration
 
 ```{r}
-# Data prepration
+# Data preparation
 library(knitr)
 df <- read.csv("data/ObesityDataSet_raw_and_data_sinthetic.csv")
+
 
 # Transform categorical predictors into factors (including response)
 # We won't need the response here, but it'll be useful in supervised learning
