@@ -15,34 +15,97 @@ format:
     code-summary: "Show the workflow"
 
 execute:
-  warning: false
-  message: false
+  warning: FALSE
+  message: FALSE
 
 project:
   execute-dir: project
 ---
 
-Links:
+# Obesity Levels Based on Eating Habits and Physical Condition
 
-<https://archive.ics.uci.edu/dataset/544/estimation+of+obesity+levels+based+on+eating+habits+and+physical+condition>
-
-<https://www.sciencedirect.com/science/article/pii/S2352340919306985?via%3Dihub>
-
-Authors:
+**Authors:**
 
 Bich-Yen Pham (NetID: bpham9, GitHub: Bich-Yen)
 
 Katherine Yang (NetID: kyang53, GitHub: katherinesophieyang)
 
-## Question and background
+**Dataset:** <https://archive.ics.uci.edu/dataset/544/estimation+of+obesity+levels+based+on+eating+habits+and+physical+condition>
 
-## Data preparation and exploration
+## Question and Background
+
+**Motivation:** Obesity is an important public health concern that is associated with other health issues. We chose this dataset because we want to investigate how eating habits and physical activity/condition relate to obesity levels and how we can use statistical methods to identify patterns in health data. More specifically, we want to see how we can group people based on similar behaviors and we want to see how different lifestyles are associated with different obesity levels/classifications.
+
+**Data Source:** Dataset for estimation of obesity levels based on eating habits and physical condition in individuals from Colombia, Peru and Mexico (Mendoza-Palechor, F., & Hoz-Manotas, A., 2019).
+
+There are 2111 observations and 17 attributes/variables, with them relating to eating habits and physical activity. The responses were collected from an anonyous online web survey, which was accessible for 30 days. Once all the data were collected and labeled, a new variable was created to classify obesity levels.
+
+- **Eating habits: ​**
+
+  - Frequent consumption of high caloric food (FAVC)​
+
+  - Frequency of consumption of vegetables (FCVC)​
+
+  - Number of main meals (NCP)​
+
+  - Consumption of food between meals (CAEC)​
+
+  - Consumption of water daily (CH20)​
+
+  - Consumption of alcohol (CALC)​
+
+- **Physical condition:​**
+
+  - Calories consumption monitoring (SCC)​
+
+  - Physical activity frequency (FAF)​
+
+  - Time using technology devices (TUE)​
+
+  - Transportation used (MTRANS)​
+
+- **Others:** Gender, Age, Height, Weight​, Family History of Overweight
+
+- **Class:** Insufficient Weight, Normal Weight, Overweight Level I, Overweight Level II, Obesity Type I, Obesity Type II and Obesity Type II​
+
+The obesity classes were created by calculating the mass body index
+
+$$Body \, Mass \, Index\, = \frac{Weight}{Height \cdot Height}$$
+
+and the results were categorized with obesity classifications from the World Health Organization (WHO) and the Mexican Normativity (Mendoza-Palechor & Hoz-Manotas, 2019)
+
+- Underweight: Less than 18.5
+
+- Normal: 18.5 to 24.9
+
+- Overweight: 25.0 to 29.9
+
+- Obesity I: 30.0 to 34.9
+
+- Obesity II: 35.0 to 39.9
+
+- Obesity III: Higher than 40
+
+The authors original data of 485 records were unbalanced, with most observations classified as having a normal weight. If the authors proceeded with their unbalanced data, then the models they would have created "would learn to identify correctly the category with most records compared with the categories with less data" (Mendoza-Palechor & Hoz-Manotas, 2019). The authors synthetically generated 77% of the data using the Weka tool and SMOTE filter.
+
+**Prior Work:** Palechor and Manotas used De-La-Hoz Correa et al.'s research on decision trees estimating obesity levels to develop their dataset​ (Hoz-Correa et al., 2019).
+
+**Goals:**
+
+- 1\. How are eating habits and physical condition/activity associated with obesity levels?​
+
+- 2\. Can clustering methods find meaningful patterns among individuals with different lifestyles?​
+
+- 3\. Can we predict obesity levels based on eating habits and physical condition/activity?​
+
+- 4\. Which factors contribute the most to distinguishing obesity categories?​
+
+## Data Preparation and Exploration
 
 ```{r}
 # Data preparation
 library(knitr)
 df <- read.csv("data/ObesityDataSet_raw_and_data_sinthetic.csv")
-
 
 # Transform categorical predictors into factors (including response)
 # We won't need the response here, but it'll be useful in supervised learning
@@ -65,25 +128,9 @@ df$NObeyesdad <- ordered(
   )
 
 X <- df[, -ncol(df)] # removes last column of df (response)
+X <- X[, !names(X) %in% c("Weight", "Height")] # removes height and weight
 
-# Exploration
-# boxplots of numerical variables
-par(mfrow = c(1, 3))
-boxplot(df$Age,
-        main = "Age Distribution",
-        ylab = "Age",
-        col = "deepskyblue")
-
-boxplot(df$Height,
-        main = "Height Distribution",
-        ylab = "Height",
-        col = "darkorange")
-
-boxplot(df$Weight,
-        main = "Weight Distribution",
-        ylab = "Weight",
-        col = "indianred1")
-
+# Exploration for continuous variables
 # Obesity level distribution
 par(mfrow = c(1, 1), mar = c(5, 9, 4, 2))
 obesity_counts <- table(df$NObeyesdad)
@@ -95,40 +142,123 @@ barplot(obesity_counts,
         ylab = "",
         col = hcl.colors(length(obesity_counts), palette = "Pastel 1")
         )
-
-# Age vs. Obesity Level
-par(mfrow = c(1, 1))
-boxplot(Age ~ NObeyesdad, data = df, 
-        horizontal = TRUE,
-        las = 1,
-        main = "Age by Obesity Level",
-        xlab = "Age",
-        ylab = "",
-        col = hcl.colors(length(obesity_counts), palette = "Pastel 1")
-)
-
-# Height vs. Obesity Level
-par(mfrow = c(1, 1))
-boxplot(Height ~ NObeyesdad, data = df, 
-        horizontal = TRUE,
-        las = 1,
-        main = "Height by Obesity Level",
-        xlab = "Height",
-        ylab = "",
-        col = hcl.colors(length(obesity_counts), palette = "Pastel 1")
-)
-
-# Weight vs. Obesity Level
-par(mfrow = c(1, 1))
-boxplot(Weight ~ NObeyesdad, data = df, 
-        horizontal = TRUE,
-        las = 1,
-        main = "Weight by Obesity Level",
-        xlab = "Weight",
-        ylab = "",
-        col = hcl.colors(length(obesity_counts), palette = "Pastel 1")
-        )
 ```
+
+```{r}
+#| fig-width: 15
+#| fig-height: 9
+#| out-width: 100%
+continuous_vars <- c("Age", "FCVC", "NCP", "CH2O", "FAF", "TUE")
+par(
+  mfrow = c(2, 3),
+  mar = c(4, 8.5, 3, 1),
+  mgp = c(2.2, 0.6, 0),
+  cex.axis = 0.8
+)
+
+for (i in seq_along(continuous_vars)) {
+  variable <- continuous_vars[i]
+  boxplot(
+    stats::reformulate("NObeyesdad", response = variable),
+    data = df,
+    horizontal = TRUE,
+    las = 1,
+    yaxt = if (i %% 3 == 1) "s" else "n",
+    main = paste(variable, "by Obesity Level"),
+    cex.main = 0.9,
+    xlab = variable,
+    ylab = "",
+    col = hcl.colors(length(obesity_counts), palette = "Pastel 1")
+  )
+}
+```
+
+There are many outliers for the age distribution by obesity level box plot, but we decided to keep the observations. Since most of the outliers are older people, removing them would not be representative of the population. The distribution for the obesity levels are balanced because of the authors' prepossessing, so no further balancing was needed.
+
+There is no clear pattern for the other continuous predictors by obesity level box plots, except for FAF by obesity level. As the median physical activity frequency increase, the obesity class label decreases (from obesity type III to insufficient weight).
+
+```{r}
+#| fig-width: 12
+#| fig-height: 8
+# Exploration for categorical variables
+obesity_labels <- c("Insuf.", "Normal", "OW I", "OW II",
+                    "Ob. I", "Ob. II", "Ob. III")
+
+make_class_props <- function(variable) {
+  proportions <- prop.table(
+    table(df$NObeyesdad, df[[variable]]),
+    margin = 1
+  )
+  rownames(proportions) <- obesity_labels
+  proportions
+}
+
+categorical_plots <- list(
+  list(props = make_class_props("Gender"), title = "Gender by Obesity Level"),
+  list(props = make_class_props("family_history_with_overweight"),
+       title = "Family History by Obesity Level"),
+  list(props = make_class_props("FAVC"), title = "FAVC by Obesity Level"),
+  list(props = make_class_props("CAEC"), title = "CAEC by Obesity Level"),
+  list(props = make_class_props("SMOKE"), title = "SMOKE by Obesity Level"),
+  list(props = make_class_props("SCC"), title = "SCC by Obesity Level"),
+  list(props = make_class_props("CALC"), title = "CALC by Obesity Level"),
+  list(props = make_class_props("MTRANS"), title = "MTRANS by Obesity Level")
+)
+
+old_par <- par(no.readonly = TRUE)
+layout(
+  matrix(
+    c(1, 3, 5, 7, 2, 4, 6, 8, 9, 11, 13, 15, 10, 12, 14, 16),
+    nrow = 4,
+    byrow = TRUE
+  ),
+  heights = c(5, 1.5, 5, 1.5)
+)
+for (i in seq_along(categorical_plots)) {
+  proportions <- categorical_plots[[i]]$props
+  show_axis <- i %in% c(1, 5)
+  par(mar = c(4.5, if (show_axis) 3 else 0.8, 2.5, 0.5))
+  colors <- hcl.colors(ncol(proportions), palette = "Pastel 1")
+  barplot(
+    t(proportions),
+    beside = FALSE,
+    col = colors,
+    ylim = c(0, 1),
+    names.arg = obesity_labels,
+    las = 1,
+    cex.names = 0.7,
+    cex.main = 0.8,
+    main = categorical_plots[[i]]$title,
+    ylab = if (show_axis) "Proportion" else "",
+    yaxt = "n"
+  )
+  if (show_axis) {
+    axis(
+      2,
+      at = seq(0, 1, by = 0.2),
+      labels = paste0(seq(0, 100, by = 20), "%"),
+      las = 1,
+      cex.axis = 0.7
+    )
+  }
+
+  par(mar = c(0, 0, 0, 0))
+  plot.new()
+  legend(
+    "center",
+    legend = gsub("Public_Transportation", "Public transport",
+                  colnames(proportions)),
+    fill = colors,
+    ncol = 2,
+    bty = "n",
+    cex = 0.7
+  )
+}
+layout(1)
+par(old_par)
+```
+
+There is a clear imbalance of responses for the categorical predictors. For the gender chart, the proportion of males appears to seems to increase as obesity level increases (from insufficient weight to obesity type III), but the gender ratio flips between obesity type II and obesity type III. For the family history chart, there appears to be positive trend; the proportion of people with a family history of overweightness increases the obesity level increases. For the CAEC chart, the proportion of people who sometimes consume food between meals increases as the obesity level increases. The remaining variables do not seem to have a clear pattern.
 
 ## Unsupervised Learning
 
@@ -160,51 +290,106 @@ plot(h_cluster3, labels = FALSE,
      xlab = "Individuals",
      ylab = "Gower Distance")
 
-# Compare numbers of clusters from average linkage
-cluster2 <- cutree(h_cluster3, k = 2)
-cluster3 <- cutree(h_cluster3, k = 3)
-cluster4 <- cutree(h_cluster3, k = 4)
-cluster5 <- cutree(h_cluster3, k = 5)
-cluster10 <- cutree(h_cluster3, k = 10)
-cluster15 <- cutree(h_cluster3, k = 15)
-cluster20 <- cutree(h_cluster3, k = 20)
+k_values <- 2:6
 
-table(cluster2)
-table(cluster3)
-table(cluster4)
-table(cluster5)
-table(cluster10)
-table(cluster15)
-table(cluster20)
+silhouette_results <- data.frame()
 
-# Find lengths
-length3 <- silhouette(cluster3, gower_distance)
-length4 <- silhouette(cluster4, gower_distance)
-length5 <- silhouette(cluster5, gower_distance)
-
-# Compare averages of silouhette widths
-avg_sil3 <- mean(length3[,3])
-avg_sil4 <- mean(length4[,3])
-avg_sil5 <- mean(length5[,3])
-
-# Results for k = 3, 4, and 5
-data.frame(
-  k = c(3, 4, 5),
-  avg_silhouette = c(avg_sil3, avg_sil4, avg_sil4)
+methods <- list(
+  Complete = h_cluster,
+  Single = h_cluster2,
+  Average = h_cluster3
 )
+
+for (method_name in names(methods)) {
+
+  hc <- methods[[method_name]]
+
+  for (k in k_values) {
+
+    clusters <- cutree(hc, k = k)
+
+    sil <- silhouette(clusters, gower_distance)
+
+    avg_sil <- mean(sil[, 3])
+
+    silhouette_results <- rbind(
+      silhouette_results,
+      data.frame(
+        Method = method_name,
+        Clusters = k,
+        Average_Silhouette = avg_sil
+      )
+    )
+  }
+}
+
+# Display results, highest silhouette first
+silhouette_results[
+  order(-silhouette_results$Average_Silhouette), 
+]
+library(ggplot2)
+ggplot(silhouette_results,
+       aes(x = Clusters,
+           y = Average_Silhouette,
+           color = Method,
+           group = Method)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 3) +
+  scale_x_continuous(breaks = 2:6) +
+  labs(
+    title = "Silhouette Comparison Across Linkage Methods",
+    subtitle = "Without Weight and Height",
+    x = "Number of Clusters",
+    y = "Average Silhouette Width",
+    color = "Linkage Method"
+  ) +
+  theme_minimal()
+
+cluster_sizes <- data.frame()
+
+for (method_name in names(methods)) {
+
+  hc <- methods[[method_name]]
+
+  for (k in 2:6) {
+
+    clusters <- cutree(hc, k = k)
+
+    sizes <- as.numeric(table(clusters))
+
+    cluster_sizes <- rbind(
+      cluster_sizes,
+      data.frame(
+        Method = method_name,
+        Clusters = k,
+        Cluster_Sizes = paste(sizes, collapse = ", ")
+      )
+    )
+  }
+}
+
+knitr::kable(cluster_sizes)
 ```
+Average linkage achieved the highest average silhouette score of approximately 0.474 at \(k=2\). However, the resulting clusters were extremely imbalanced, containing 2,110 and 1 observations. Single linkage showed a similar pattern, with a highest silhouette score of approximately 0.426 at \(k=2\), but also produced highly imbalanced clusters.
+
+Complete linkage produced more balanced cluster sizes compared to the other methods. At \(k=2\), the clusters contained 2,052 and 59 observations. However, its highest silhouette score was only approximately 0.310, suggesting relatively weak separation between clusters.
+
+Overall, although average linkage achieved the highest silhouette score, its extremely imbalanced cluster sizes make the results difficult to interpret meaningfully. Complete linkage produced more balanced groups, but the relatively low silhouette scores suggest that these clusters were not strongly separated. Therefore, hierarchical clustering did not provide strong evidence of distinct natural groupings within the lifestyle characteristics of the dataset.
 
 ### Spectral Clustering
 
-For a dataset that consists of continuous and categorical predictors, Gower distance was used for spectral clustering. Gower distance measures how similar two observations are when there is a mixed dataset (Source: <https://crispinagar.github.io/blogs/gower-distance.html>).
+For a dataset that consists of continuous and categorical predictors, Gower's distance was used for spectral clustering. Gower's distance measures how similar two observations are when there is a mixed dataset (Agar, 2024).
 
 ```{r}
+#| fig-width: 10
+#| fig-height: 4
 library(SpectralClMixed)
 library(GGally)
+library(patchwork)
 set.seed(42301)
 
 # Find the best number of cluster (k)
-k_vals <- seq(from = 2, to = 10, by = 1)
+k_vals <- seq(from = 2, to = 20, by = 2)
 gower_dist <- daisy(X, metric = "gower")
 
 # Initialize
@@ -216,14 +401,12 @@ comparison <- data.frame(
   bt_wt_ss = NA_real_,
   smallest_cluster = NA_integer_
 )
-cluster_cols <- paste("Cluster", seq_len(max(k_vals)))
-comparison[cluster_cols] <- 0L
 
 for (i in seq_along(k_vals)){
   k <- k_vals[i]
   
   # Perform spectral clustering on mixed dataset (categorical + numeric)
-  spectral.fits[[i]] <- mspec(X, k = k, starts = 10, its = 100)
+  spectral.fits[[i]] <- mspec(X, k = k, starts = 10, its = 300)
   
   cluster_sizes <- table(factor(spectral.fits[[i]]$cluster, levels = seq_len(k)))
   silhouette_value <- silhouette(spectral.fits[[i]]$cluster, gower_distance)
@@ -232,144 +415,81 @@ for (i in seq_along(k_vals)){
   comparison$category_wt[i] <- as.numeric(spectral.fits[[i]]$"cat_wt")
   comparison$bt_wt_ss[i] <- as.numeric(spectral.fits[[i]]$"bt/wt_ss")
   comparison$smallest_cluster[i] <- min(cluster_sizes)
-  comparison[i, paste0("Cluster ", seq_len(k))] <- as.integer(cluster_sizes)
 }
 
-comparison
+comparison_report <- comparison
+comparison_report$avg_silhouette <- sprintf("%.3f", comparison$avg_silhouette)
+comparison_report$category_wt <- format(
+  comparison$category_wt,
+  scientific = TRUE,
+  digits = 2,
+  trim = TRUE
+)
+comparison_report$bt_wt_ss <- sprintf("%.3f", comparison$bt_wt_ss)
+names(comparison_report) <- c(
+  "k", "Average silhouette", "Category weight",
+  "Between/within SS", "Smallest cluster"
+)
+knitr::kable(
+  comparison_report,
+  row.names = FALSE,
+  caption = "Spectral clustering diagnostics by number of clusters"
+)
 
-# Parallel-coordinate plot for k = 2
-cols <- 1:16
-parallel_data <- X[, cols, drop = FALSE] # copies columns from X
+# Replace the crowded family-history axis with the unused MTRANS predictor.
+plot_vars <- c(
+  names(X)[1:4],
+  names(X)[6:10],
+  "MTRANS"
+)
+parallel_data <- X[, plot_vars, drop = FALSE]
 
 # Convert factors to numeric codes for plotting only
 parallel_data[] <- lapply(parallel_data, function(x){
   if (is.factor(x)) as.numeric(x) else x
 })
 
+# Parallel-coordinate plots for k = 2 and k = 10
 spectral.fit_k2 <- spectral.fits[[which(k_vals == 2)]]
-parallel_data$Cluster <- factor(spectral.fit_k2$cluster) # adds fitted cluster assignment for each observation
-
-ggparcoord(
+parallel_data$Cluster <- factor(spectral.fit_k2$cluster)
+plot_k2 <- ggparcoord(
   data = parallel_data,
-  columns = seq_along(cols), # use predictor columns
-  groupColumn = "Cluster", # colors obsrvations by cluster
-  scale = "uniminmax", # rescales each predictor to same 0-1 plotting range
-  alphaLines = 0.15, # makes lines transparent to reduce overplotting
+  columns = seq_along(plot_vars),
+  groupColumn = "Cluster",
+  scale = "uniminmax",
+  alphaLines = 0.15,
   title = "Parallel-Coordinate Plot for k = 2"
-)
+) +
+  guides(color = guide_legend(
+    override.aes = list(linewidth = 2, alpha = 1)
+  ))
 
-# Parallel-coordinate plot for k = 3
-spectral.fit_k3 <- spectral.fits[[which(k_vals == 3)]]
-parallel_data$Cluster <- factor(spectral.fit_k3$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 3"
-)
-
-# Parallel-coordinate plot for k = 4
-spectral.fit_k4 <- spectral.fits[[which(k_vals == 4)]]
-parallel_data$Cluster <- factor(spectral.fit_k4$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 4"
-)
-
-# Parallel-coordinate plot for k = 5
-spectral.fit_k5 <- spectral.fits[[which(k_vals == 5)]]
-parallel_data$Cluster <- factor(spectral.fit_k5$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 5"
-)
-
-# Parallel-coordinate plot for k = 6
-spectral.fit_k6 <- spectral.fits[[which(k_vals == 6)]]
-parallel_data$Cluster <- factor(spectral.fit_k6$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 6"
-)
-
-# Parallel-coordinate plot for k = 7
-spectral.fit_k7 <- spectral.fits[[which(k_vals == 7)]]
-parallel_data$Cluster <- factor(spectral.fit_k7$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 7"
-)
-
-# Parallel-coordinate plot for k = 8
-spectral.fit_k8 <- spectral.fits[[which(k_vals == 8)]]
-parallel_data$Cluster <- factor(spectral.fit_k8$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 8"
-)
-
-# Parallel-coordinate plot for k = 9
-spectral.fit_k9 <- spectral.fits[[which(k_vals == 9)]]
-parallel_data$Cluster <- factor(spectral.fit_k9$cluster)
-
-ggparcoord(
-  data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
-  alphaLines = 0.15,
-  title = "Parallel-Coordinate Plot for k = 9"
-)
-
-# Parallel-coordinate plot for k = 10
 spectral.fit_k10 <- spectral.fits[[which(k_vals == 10)]]
 parallel_data$Cluster <- factor(spectral.fit_k10$cluster)
-
-ggparcoord(
+plot_k10 <- ggparcoord(
   data = parallel_data,
-  columns = seq_along(cols), 
-  groupColumn = "Cluster", 
-  scale = "uniminmax", 
+  columns = seq_along(plot_vars),
+  groupColumn = "Cluster",
+  scale = "uniminmax",
   alphaLines = 0.15,
   title = "Parallel-Coordinate Plot for k = 10"
-)
+) +
+  guides(color = guide_legend(
+    override.aes = list(linewidth = 2, alpha = 1)
+  ))
+
+plot_k2 + plot_k10
 ```
 
-When increasing `k`, it is difficult to tell if there are distinguished clusters because the lines overlap a lot in the parallel-coordinate plots. $k = 2$ has the highest average silhouette of about 0.077. An average silhouette score near 0 indicates that the observations are close to the boundaries of their cluster and another cluster or that clusters are overlapping, which can be observed from the parallel-coordinate plots (Source: <https://machinelearningmastery.com/k-means-cluster-evaluation-with-silhouette-analysis/>). From $k = 3$ to $k = 10$, the average silhouette values are either negative or close to 0. Negative average silhouette scores suggest that the observations are closer to another cluster than their assigned cluster, on average.
+When increasing `k`, it is difficult to tell if there are distinguished clusters because the lines overlap a lot in the parallel-coordinate plots. $k = 2$ has the highest average silhouette of about 0.077. An average silhouette score near 0 indicates that the observations are close to the boundaries of their cluster and another cluster or that clusters are overlapping, which can be observed from the parallel-coordinate plots (Carrascosa, 2025). From $k = 2$ to $k = 20$, the average silhouette values are either negative or close to 0. Negative average silhouette scores suggest that the observations are closer to another cluster than their assigned cluster, on average.
 
-As $k$ increases, the bt_wt_ss value (ratio of between-cluster sum of squares to within-cluster sum of squares) decreases. $k = 2$ has the highest bt_wt_ss value, which would indicate that the clusters are farther apart from one another compared to the observations within their assigned cluster. However, the very low average silhouette score means there is weak separation.
+As $k$ increases, the bt_wt_ss value (ratio of between-cluster sum of squares to within-cluster sum of squares) decreases until $k = 12$. $k = 2$ has the highest bt_wt_ss value, which would indicate that the clusters are farther apart from one another compared to the observations within their assigned cluster. However, the very low average silhouette score means there is weak separation.
 
-Overall, $k = 2$ may seem like the best number of clusters, but the evidence is weak. None of the $k$ values had strong evidence of separated clusters.
+Overall, $k = 2$ may seem like the best number of clusters, but the evidence is weak. The parallel-coordinate plot for $k = 2$ is further evidence of overlapping clusters. For $k = 10$, the parallel-coordinate plot has so many overlapping colors to the point where the clusters are not easily identifiable. None of the $k$ values have strong evidence of separated clusters.
 
 ## Supervised Learning
+
+To keep the supervised learning methods consistent, the models used the same seed, train/test split (80/20), and mean 5-fold cross validation.
 
 ### KNN
 
@@ -380,90 +500,228 @@ set.seed(43201)
 
 # Change NObeyesdad to an unordered factor b/c we only care about classifying exact labels
 df$NObeyesdad <- factor(
-  df$NObeyesdad, 
+  df$NObeyesdad,
   levels = levels(df$NObeyesdad), 
   ordered = FALSE
-  )
+)
 
 # Perform a 80/20 data split
 train_rows <- createDataPartition(y = df$NObeyesdad, p = 0.80, list = FALSE)
 train_data <- df[train_rows, ]
 test_data  <- df[-train_rows, ]
 
-# Tune parameter k (number of clusters)
-# train.kknn() does NOT use Gower's distance and uses leave-one-out CV
-# Manhattan distance
-knn.fit_manhattan <- train.kknn(
-  NObeyesdad ~ ., 
-  data = train_data,
-  ks = seq(from = 1, to = 20, by = 1),
-  distance = 1, # Manhattan distance
-  kernel = c("rectangular", "triangular", "epanechnikov", 
-             "biweight", "triweight", "gaussian", "optimal"),
-  scale = TRUE)
+# This creates stratified folds in train_data only.
+# Reuse this same fold_id for the other models if you want identical folds.
+fold_id <- integer(nrow(train_data))
+for (cl in levels(train_data$NObeyesdad)) {
+  rows <- which(train_data$NObeyesdad == cl)
+  fold_id[rows] <- sample(rep(1:5, length.out = length(rows)))
+}
 
-summary(knn.fit_manhattan)
+gower_distance <- function(reference, newdata) {
+  d <- matrix(0, nrow(newdata), nrow(reference))
+  
+  for (v in names(reference)) {
+    ref <- reference[[v]]
+    new <- newdata[[v]]
+    
+    if (is.numeric(ref)) {
+      span <- diff(range(ref))
+      if (span > 0) d <- d + pmin(1, abs(outer(new, ref, "-")) / span)
+    } else if (is.ordered(ref)) {
+      span <- nlevels(ref) - 1
+      if (span > 0) {
+        d <- d + abs(outer(as.integer(new), as.integer(ref), "-")) / span
+      }
+    } else {
+      d <- d + 1.0 * outer(as.character(new), as.character(ref), "!=")
+    }
+  }
+  
+  d / length(names(reference))
+}
 
-# Euclidean distance
-knn.fit_euclidean <- train.kknn(
-  NObeyesdad ~ ., 
-  data = train_data,
-  ks = seq(from = 1, to = 20, by = 1),
-  distance = 2, # Euclidean distance
-  kernel = c("rectangular", "triangular", "epanechnikov", 
-             "biweight", "triweight", "gaussian", "optimal"),
-  scale = TRUE)
+gower_predict <- function(d, reference_y, k, kernel) {
+  class_levels <- levels(reference_y)
+  
+  predictions <- vapply(seq_len(nrow(d)), function(i) {
+    order_i <- order(d[i, ], seq_len(ncol(d)))
+    neighbors <- order_i[seq_len(k)]
+    radius <- max(d[i, order_i[k + 1]], 1e-6)
+    u <- pmax(1e-6, pmin(1 - 1e-6, d[i, neighbors] / radius))
+    
+    weights <- switch(
+      kernel,
+      rectangular = rep(1, k),
+      triangular = 1 - u,
+      epanechnikov = 0.75 * (1 - u^2),
+      biweight = dbeta((u + 1) / 2, 3, 3),
+      triweight = dbeta((u + 1) / 2, 4, 4),
+      gaussian = dnorm(u * abs(qnorm(1 / (2 * (k + 1)))),
+                       mean = 0, sd = 1),
+      cos = cos(u * pi / 2)
+    )
+    
+    neighbor_classes <- as.integer(reference_y[neighbors])
+    scores <- vapply(seq_along(class_levels), function(cl) {
+      sum(weights[neighbor_classes == cl])
+    }, numeric(1))
+    
+    tied <- which(abs(scores - max(scores)) < 1e-12)
+    winner <- neighbor_classes[which(neighbor_classes %in% tied)[1]]
+    class_levels[winner]
+  }, character(1))
+  
+  factor(predictions, levels = class_levels)
+}
 
-summary(knn.fit_euclidean)
+predictors <- setdiff(
+  names(train_data),
+  c("NObeyesdad", "Weight", "Height")
+)
+grid <- expand.grid(
+  k = 1:10,
+  distance = c("Manhattan", "Euclidean", "Gower"),
+  kernel = c("rectangular", "triangular", "epanechnikov",
+             "biweight", "triweight", "gaussian", "cos"),
+  stringsAsFactors = FALSE
+)
+fold_accuracy <- matrix(NA_real_, 5, nrow(grid))
+
+for (fold in 1:5) {
+  valid_rows <- fold_id == fold
+  fold_train <- train_data[!valid_rows, , drop = FALSE]
+  fold_valid <- train_data[valid_rows, , drop = FALSE]
+  
+  gower_d <- gower_distance(
+    fold_train[, predictors, drop = FALSE],
+    fold_valid[, predictors, drop = FALSE]
+  )
+  
+  for (j in seq_len(nrow(grid))) {
+    if (grid$distance[j] == "Gower") {
+      pred <- gower_predict(
+        gower_d, fold_train$NObeyesdad, grid$k[j], grid$kernel[j]
+      )
+    } else {
+      distance_code <- if (grid$distance[j] == "Manhattan") 1 else 2
+      fit <- kknn::kknn(
+        NObeyesdad ~ .,
+        train = fold_train[, c(predictors, "NObeyesdad"), drop = FALSE],
+        test = fold_valid[, c(predictors, "NObeyesdad"), drop = FALSE],
+        k = grid$k[j],
+        distance = distance_code,
+        kernel = grid$kernel[j],
+        scale = TRUE
+      )
+      pred <- fit$fitted.values
+    }
+    
+    fold_accuracy[fold, j] <-
+      mean(pred == fold_valid$NObeyesdad)
+  }
+}
+
+grid$cv_accuracy <- colMeans(fold_accuracy)
+grid$cv_error <- 1 - grid$cv_accuracy
+
+# Best model by distance
+best_indices <- unlist(lapply(unique(grid$distance), function(d) {
+  rows <- which(grid$distance == d)
+  rows[which.max(grid$cv_accuracy[rows])]
+}))
+
+best_by_distance <- grid[best_indices, ]
+lowest_cv_error <- best_by_distance$"cv_error"[3]
+best_by_distance
 
 # Choose best model and evaluate it
-knn.fit_best <- knn.fit_manhattan
-test_pred <- predict(knn.fit_best, newdata = test_data)
-test_cm <- confusionMatrix(data = test_pred, reference = test_data$NObeyesdad)
+knn_best <- grid[which.max(grid$cv_accuracy), ]
 
-test_cm
-test_cv <- 1 - test_cm$overall["Accuracy"] # test misclassification rate
-test_cv
+if (knn_best$distance == "Gower") {
+  test_d <- gower_distance(
+    train_data[, predictors, drop = FALSE],
+    test_data[, predictors, drop = FALSE]
+  )
+  
+  test_pred <- gower_predict(
+    test_d,
+    train_data$NObeyesdad,
+    k = knn_best$k,
+    kernel = knn_best$kernel
+  )
+} else {
+  distance_code <- if (knn_best$distance == "Manhattan") 1 else 2
+  
+  test_fit <- kknn::kknn(
+    NObeyesdad ~ .,
+    train = train_data[, c(predictors, "NObeyesdad"), drop = FALSE],
+    test = test_data[, c(predictors, "NObeyesdad"), drop = FALSE],
+    k = knn_best$k,
+    distance = distance_code,
+    kernel = knn_best$kernel,
+    scale = TRUE
+  )
+  
+  test_pred <- test_fit$fitted.values
+}
+
+test_pred <- factor(test_pred, levels = levels(test_data$NObeyesdad))
+knn_test_pred <- test_pred
+cm <- table(Actual = test_data$NObeyesdad, Predicted = test_pred)
+
+accuracy <- mean(test_pred == test_data$NObeyesdad)
+macro_sensitivity <- mean(diag(cm) / rowSums(cm)) # how well the model finds each class
+
+cm_short <- cm
+short_class_labels <- c(
+  "Insuf.", "Normal", "OW I", "OW II", "Ob. I", "Ob. II", "Ob. III"
+)
+dimnames(cm_short) <- list(Actual = short_class_labels,
+                           Predicted = short_class_labels)
+knitr::kable(
+  cm_short,
+  caption = "Held-out KNN confusion matrix (rows: actual; columns: predicted)"
+)
+test_cv <- 1 - accuracy
 ```
 
-KNN was tested with Manhattan distance and Euclidean distance. The kernel type and $k$ were tuned wit leave-one-out cross-validation. KNN with Manhattan distance has a misclassification rate of 0.106, triangular as its best kernel, and $k = 7$ as its best number of clusters. KNN with Euclidean distance has a misclassification rate of about 0.156, biweight as its best kernel, and $k = 15$ as its best number of clusters. Based on the misclassification rate alone, it appears that the KNN with Manhattan distance is better due to its lower misclassification rate.
+KNN was tuned by $k$, distance, and kernel type with mean 5-fold cross validation. The table above lists the best model for each distance type. Based on the misclassification rate alone, it appears that the KNN model with $k = 7$, Gower's distance, and a triangular kernel is best candidate model due to its lowest misclassification rate of `r round(lowest_cv_error, digits = 4) * 100`%.
 
-KNN with Euclidean distance also has a larger number of clusters. "Larger neighborhoods average more noise, making the fitted function more stable. They also reach farther from the target, which can hide local features of the sine curve. Smaller neighborhoods retain those features but are more sensitive to the noise." (Source: <https://teazrq.github.io/stat432rpy/topics/nearest-neighbors/knn-and-local-averaging.html>).
+The candidate KNN models with Manhattan distance and Gower's distance have the same number of clusters; the candidate KNN model with Euclidean distance has two fewer clusters. "Larger neighborhoods average more noise, making the fitted function more stable. They also reach farther from the target, which can hide local features of the sine curve. Smaller neighborhoods retain those features but are more sensitive to the noise." (Zhu, 2026).
 
-The best settings for `knn.fit_manhattan` were used on a testing dataset. Its misclassification rate is `r round(test_cv, digits = 4)`. This is a fairly low test error, which suggests that the candidate model can make good predictions.
+The best settings for KNN were used on a testing dataset. Its misclassification rate is `r round(test_cv, digits = 4) * 100`%. This is a somewhat low test error, but it is not lower than 10%. This suggests that the final model can make decent predictions around `r round(accuracy, digits = 4) * 100`% of the time. However, it would be difficult to generalize this model because a large majority of the data was synthetically generated.
 
 ### Random Forest
+
 ```{r}
 library(randomForest)
 library(RLT)
-
-set.seed(432)
+set.seed(43201)
 
 # Prepare data
-
 df$NObeyesdad <- as.factor(df$NObeyesdad) 
-x <- df[, names(df) != "Nobeyesdad"] # Predictors
+predictor_names <- setdiff(
+  names(df),
+  c("NObeyesdad", "Weight", "Height")
+)
 y <- df$NObeyesdad # Response
 
-# 80% of observations to train model, 20% left out for testing
-train_index <- sample(
-  1:nrow(df),
-  size = 0.8 * nrow(df)
-)
-train_index
+# Reuse the stratified train/test split from the KNN analysis
+train_index <- as.vector(train_rows)
 
 train_data <- df[train_index, ]
 test_data <- df[-train_index, ]
 
 # Separate predictors and response
-train_x <- train_data[, names(df) != "NObeyesdad"]
+train_x <- train_data[, predictor_names, drop = FALSE]
 train_y <- train_data$NObeyesdad
 
-test_x <- test_data[, names(df) != "NObeyesdad"]
+test_x <- test_data[, predictor_names, drop = FALSE]
 test_y <- test_data$NObeyesdad
 
 # CV folds
-set.seed(432)
+set.seed(43201)
 
 folds <- integer(nrow(train_data))
 
@@ -474,7 +732,7 @@ for (class_name in levels(train_y)) {
     rep(1:5, length.out = length(idx))
   )
 }
-mtry_values <- c(4, 8, 12, 16)
+mtry_values <- c(4, 8, 12, 14)
 nmin_values <- c(5, 10, 20, 30)
 
 results_cv <- data.frame(
@@ -537,16 +795,16 @@ for (i in seq_along(mtry_values)) {
   }
 }
 results_cv[order(-results_cv$cv_accuracy), ]
-# Best performance is mtry=16, nmin=5, accuracy=0.9668184
+best_rf <- results_cv[which.max(results_cv$cv_accuracy), ]
 # Refit
-set.seed(432)
+set.seed(43201)
 
 final_fit <- RLT::RLT(
   train_x, train_y,
   model = "classification",
   ntrees = 500,
-  mtry = 16,
-  nmin = 5,
+  mtry = best_rf$mtry,
+  nmin = best_rf$nmin,
   resample.prob = 1,
   replacement = TRUE,
   use.cores = 1,
@@ -560,20 +818,21 @@ final_labels <- factor(
   levels = 0:6,
   labels = levels(train_y)
 )
+rf_test_pred <- final_labels
 
 final_accuracy <- mean(final_labels == test_y)
 
 final_accuracy
 
-table(
-  Actual = test_y,
-  Predicted = final_labels
+rf_confusion <- table(Actual = test_y, Predicted = final_labels)
+
+knitr::kable(
+  rf_confusion,
+  caption = "Held-out Random Forest confusion matrix (rows: actual; columns: predicted)"
 )
 
 # Variable importance
 importance_values <- final_fit$VarImp
-
-str(importance_values)
 
 importance_table <- data.frame(
   Variable = names(train_x),
@@ -586,16 +845,21 @@ importance_table <- importance_table[
 
 knitr::kable(importance_table, digits = 4)
 ```
+The Random Forest model achieved an overall test accuracy of approximately 82.7%. During five-fold cross-validation, the best-performing configuration used an mtry value of 8 and an nmin value of 5. This means that the model randomly considered 8 of the 14 available predictors at each split. This introduces more variation between the individual decision trees and helps reduce their correlation, and by encouraging the trees to make (somewhat) different decisions, Random Forest can combine their predictions to produce a more reliable overall classification (this does not guarantee every tree is different, but it helps increase diversity within Random Forest). This allowed the trees to consider different combinations of predictors when making decisions.
 
-## Analysis Skill
+Gender and Age were the most important predictors, followed by alcohol consumption, vegetable consumption frequency, and family_history_of_overweight. The model performed particularly well when predicting Obesity Type II and Obesity Type III, but had more difficulty distinguishing between Normal Weight and Overweight Level II.
 
-### Goal and data
+Overall, these results suggest that demographic and lifestyle characteristics can still provide useful information for predicting obesity classifications without relying on body measurements (height and weight). However, the variation in performance across categories indicates that some obesity levels are more difficult to distinguish than others
 
-We classify the seven-level `NObeyesdad` outcome from the other 16 predictors in the [UCI obesity dataset](https://doi.org/10.24432/C5H31Z). The 2,111 records have no missing values; class counts range from 272 to 351. Nominal predictors are dummy-coded; ordered `CAEC` and `CALC` use ordered-factor contrasts. A linear kernel tests a straight boundary in the encoded predictors; polynomial and radial kernels allow nonlinear boundaries. UCI reports that 77% of records were synthetically generated, so strong performance may not generalize to independently collected populations.
+### SVM
 
-### Tuning and selection
+#### Goal and Data
 
-With seed 43201, reserve a stratified 20% test set, used only once after model selection. Compare 15 settings with the same stratified five folds on the remaining data: linear, polynomial (degrees 2 and 3), and radial kernels. Tune cost `C`, which penalizes margin violations; for radial kernels also tune `gamma`, which controls boundary locality. Polynomial `gamma = 1/p` and `coef0 = 1`, where `p` is the encoded predictor count. Within each fold, center and scale encoded predictors using that fold's training data only. Select the setting with the lowest mean cross-validation misclassification rate and compare it with a majority-class baseline.
+This additional supervised classifier tests whether linear or nonlinear SVM boundaries can distinguish obesity classes using the same 14 predictors and shared test set as the other models. `Weight` and `Height` are excluded because the response is based on BMI calculated from them; both remain in the dataset.
+
+#### Tuning and Selection
+
+Reuse KNN's seed-43201 stratified 80/20 split so all supervised models are tested on the same observations. Compare 15 settings with the same stratified five folds on the training data: linear, polynomial (degrees 2 and 3), and radial kernels. Tune cost `C`, which penalizes margin violations; for radial kernels also tune `gamma`, which controls boundary locality. Polynomial `gamma = 1/p` and `coef0 = 1`, where `p` is the encoded predictor count. Within each fold, center and scale encoded predictors using that fold's training data only. Select the setting with the lowest mean cross-validation misclassification rate and compare it with a majority-class baseline.
 
 ```{r}
 #| fig-width: 7.5
@@ -629,16 +893,17 @@ df$CAEC <- ordered(df$CAEC, levels = c("no", "Sometimes", "Frequently", "Always"
 df$CALC <- ordered(df$CALC, levels = c("no", "Sometimes", "Frequently", "Always"))
 
 y <- df$NObeyesdad
-predictor_data <- df[, setdiff(names(df), "NObeyesdad"), drop = FALSE]
+predictor_names <- setdiff(
+  names(df),
+  c("NObeyesdad", "Weight", "Height")
+)
+predictor_data <- df[, predictor_names, drop = FALSE]
 X <- model.matrix(~ ., data = predictor_data)[, -1, drop = FALSE]
 p <- ncol(X)
 
 set.seed(43201)
-test_index <- unlist(lapply(class_levels, function(cl) {
-  rows <- which(y == cl)
-  sample(rows, size = floor(0.2 * length(rows)))
-}), use.names = FALSE)
-train_index <- setdiff(seq_along(y), test_index)
+train_index <- as.vector(train_rows)
+test_index <- setdiff(seq_along(y), train_index)
 
 fold_id <- integer(length(train_index))
 y_train <- y[train_index]
@@ -756,9 +1021,9 @@ kable(report_grid, align = c("l", "r", "c"))
 
 **Selected setting:** `r grid$candidate[best_index]` (mean CV error `r sprintf("%.3f", grid$cv_error[best_index])`). The majority-class baseline has mean CV error `r sprintf("%.3f", baseline_cv_error)`.
 
-### Held-out evaluation
+#### Held-Out Evaluation
 
-Refit the selected setting on the complete training set, then evaluate once on the reserved test set. The table reports one-vs-rest counts for each class; because this is a seven-class task, TN/FP/FN/TP are class-specific.
+Refit the selected setting on the complete training set, then evaluate once on the reserved test set. The confusion matrix shows the actual and predicted class for each held-out record.
 
 ```{r}
 final_transform <- standardize_from(
@@ -771,10 +1036,16 @@ test_pred <- factor(
   predict(final_fit, final_transform$other),
   levels = class_levels
 )
+svm_test_pred <- test_pred
 test_truth <- factor(y[test_index], levels = class_levels)
 test_majority_class <- names(which.max(table(y[train_index])))
 baseline_test_accuracy <- mean(test_truth == test_majority_class)
 confusion <- table(Actual = test_truth, Predicted = test_pred)
+confusion_short <- confusion
+dimnames(confusion_short) <- list(
+  Actual = short_class_labels,
+  Predicted = short_class_labels
+)
 
 tp <- diag(confusion)
 fn <- rowSums(confusion) - tp
@@ -786,23 +1057,201 @@ rownames(ovr) <- NULL
 test_accuracy <- mean(test_pred == test_truth)
 macro_recall <- mean(tp / (tp + fn))
 
-kable(ovr, row.names = FALSE, align = c("l", "r", "r", "r", "r"))
+knitr::kable(
+  confusion_short,
+  caption = "Held-out SVM confusion matrix (rows: actual; columns: predicted)"
+)
 ```
 
-The selected model's held-out accuracy is **`r sprintf("%.3f", test_accuracy)`** (`r sum(test_pred != test_truth)` errors among `r length(test_truth)` cases), versus **`r sprintf("%.3f", baseline_test_accuracy)`** for the majority-class baseline; macro-averaged sensitivity is **`r sprintf("%.3f", macro_recall)`**. The one-vs-rest counts show which categories are confused. These results estimate performance on one stratified split, not independently collected populations; the dataset is predominantly synthetic, and weight/height are closely associated with obesity class.
+The selected model's held-out accuracy is **`r sprintf("%.3f", test_accuracy)`** (`r sum(test_pred != test_truth)` errors among `r length(test_truth)` cases), versus **`r sprintf("%.3f", baseline_test_accuracy)`** for the majority-class baseline; macro-averaged sensitivity is **`r sprintf("%.3f", macro_recall)`**. The confusion matrix shows which categories are confused. These results estimate performance on one stratified split, not independently collected populations; the dataset is predominantly synthetic, and weight/height are closely associated with obesity class.
+
+### Comparisons
+
+```{r}
+test_truth_shared <- factor(test_data$NObeyesdad)
+predictions <- list(
+  KNN = knn_test_pred,
+  Random_Forest = rf_test_pred,
+  SVM = svm_test_pred
+)
+
+metrics <- do.call(rbind, lapply(names(predictions), function(model) {
+  pred <- factor(predictions[[model]], levels = levels(test_truth_shared))
+  cm <- table(Actual = test_truth_shared, Predicted = pred)
+  tp <- diag(cm)
+  fn <- rowSums(cm) - tp
+  fp <- colSums(cm) - tp
+  tn <- sum(cm) - tp - fn - fp
+
+  data.frame(
+    Model = model,
+    Accuracy = mean(pred == test_truth_shared),
+    Sensitivity = mean(tp / (tp + fn)),
+    Specificity = mean(tn / (tn + fp))
+  )
+}))
+
+class_sensitivity <- data.frame(Class = levels(test_truth_shared))
+class_specificity <- data.frame(Class = levels(test_truth_shared))
+for (model in names(predictions)) {
+  pred <- factor(predictions[[model]], levels = levels(test_truth_shared))
+  cm <- table(Actual = test_truth_shared, Predicted = pred)
+  tp <- diag(cm)
+  fn <- rowSums(cm) - tp
+  fp <- colSums(cm) - tp
+  tn <- sum(cm) - tp - fn - fp
+  model_name <- gsub("_", " ", model)
+
+  class_sensitivity[[model_name]] <- tp / (tp + fn)
+  class_specificity[[model_name]] <- tn / (tn + fp)
+}
+class_sensitivity$Class <- gsub("_", " ", class_sensitivity$Class)
+class_specificity$Class <- gsub("_", " ", class_specificity$Class)
+
+model_colors <- hcl.colors(nrow(metrics), palette = "Pastel 1")
+class_labels <- c(
+  "Insufficient", "Normal", "Overweight I", "Overweight II",
+  "Obesity I", "Obesity II", "Obesity III"
+)
+
+class_sensitivity_matrix <- t(as.matrix(class_sensitivity[, -1, drop = FALSE]))
+class_specificity_matrix <- t(as.matrix(class_specificity[, -1, drop = FALSE]))
+colnames(class_sensitivity_matrix) <- class_labels
+colnames(class_specificity_matrix) <- class_labels
+
+model_names <- gsub("_", " ", names(predictions))
+old_par <- par(no.readonly = TRUE)
+layout(matrix(c(1, 2, 3, 3), nrow = 2, byrow = TRUE),
+       heights = c(5, 0.75))
+
+plot_class_metric <- function(values, title) {
+  par(mar = c(8, 4, 4, 1))
+  barplot(
+    values,
+    beside = TRUE,
+    names.arg = class_labels,
+    col = model_colors,
+    ylim = c(0, 1),
+    yaxt = "n",
+    ylab = "",
+    main = title,
+    las = 2,
+    cex.names = 1.0
+  )
+  axis(
+    2,
+    at = seq(0, 1, by = 0.2),
+    labels = paste0(seq(0, 100, by = 20), "%"),
+    las = 1
+  )
+}
+
+plot_class_metric(class_sensitivity_matrix, "Sensitivity by obesity class")
+plot_class_metric(class_specificity_matrix, "Specificity by obesity class")
+
+par(mar = c(0, 0, 0, 0))
+plot.new()
+legend(
+  "center",
+  legend = model_names,
+  fill = model_colors,
+  horiz = TRUE,
+  bty = "n",
+  cex = 0.8
+)
+layout(1)
+par(old_par)
+
+old_par <- par(mfrow = c(1, 2), mar = c(7, 4, 3, 1))
+
+plot_metric <- function(values, title) {
+  barplot(
+    values,
+    names.arg = metrics$Model,
+    col = model_colors,
+    ylim = c(0, 1),
+    yaxt = "n",
+    ylab = "",
+    main = title,
+    cex.names = 0.8
+  )
+  axis(2, at = seq(0, 1, by = 0.2),
+       labels = paste0(seq(0, 100, by = 20), "%"),
+       las = 1)
+}
+
+plot_metric(metrics$Sensitivity, "Macro sensitivity")
+plot_metric(metrics$Specificity, "Macro specificity")
+par(old_par)
+
+knitr::kable(
+  data.frame(
+    Model = gsub("_", " ", metrics$Model),
+    `Test accuracy` = sprintf("%.3f", metrics$Accuracy)
+  ),
+  caption = "Held-out test accuracy by final supervised model",
+  row.names = FALSE
+)
+```
+
+The final models for KNN, Random Forest, and SVM have higher specificity for obesity II and III and fairly good specificity for predicting insufficient weight and obesity type I. Since the authors generated a lot of responses for all other labels besides normal, the generated records could have more consistent patterns. Their performance worsens for normal weight, overweight I, and overweight II. Because these three obesity labels are neighbors, the lifestyle variables may not be able to distinguish among them. They predictors could be overlapping each other, which makes their boundaries harder to define.
+
+In terms of specificity, the three models did extremely well for all of the obesity levels. Specificity is calculated based on how well the models correctly identify class labels NOT labeled for its intended class. The six groups provide many negative cases, and the models had relatively low false positives.
+
+All three supervised models performed similarly for overall sensitivity, overall specificity, and test accruacy. If we ranked the models, SVM did the worst, followed by KNN, and Random Forest did the best but not by much. The overall specificity is higher than the overall sensitivity because there were more negative cases than positive ones. A few false negatives could drastically lower the sensitivity.
+
+## Analysis SKILL
+
+GPT-5.6 Luna used a skill from a previous homework assignment, with modifications to fit the project requirements, to run the SVM analysis. We did not experience crashes, and it took the AI agent approximately 5 minutes to analyze the dataset.
+
+The refinements to the SKILL file were
+
+- removing any predictors that were related to the response (this was added mainly to remove weight and height from the analysis);
+
+- using a seed from earlier code chunks, if applicable;
+
+- using the same train/test split and evaluation method to select the final model, if applicable;
+
+- expanding the page limit to 2 pages;
+
+- not repeating background information;
+
+- replacing the TP/FP/TN/FN table with a confusion matrix.
 
 ## Conclusions
 
-### Findings, limitations, possible improvements
+### Findings
+
+It was difficult to cluster due to having many observations (2000+) for the unsupervised learning methods. In addition, with the numerous observations, it was computationally expensive, and the report took about 20+ minutes to render (especially for the spectral clustering section). For the supervised learning methods, the final models had fairly good predictive performances, and they had decent sensitivity and specificity.
+
+We were not able to identify how eating habits and physical activity relate to obesity levels because these predictors were not able to fit into clusters easily. In terms of predicting obesity levels based on eating habits and physical activity, physical characteristics, such as gender and age were more important variables than the others. This does not mean lifestyle factors are unimportant; they simply contribute less to the model's predictive performance.
+
+### Limitations
+
+The final models were difficult to generalize because the authors synthetically generated 77% of the data. If these models were to be implemented, the population would be limited to Columbia, Peru, and Mexico because responses were collected from these countries. In addition, since the responses were recorded from an anonymous online web survey, there may be potentially response bias.
+
+### Possible Improvements
+
+We initially wanted to try dimensional reduction with principal component analysis (PCA), but we realized we were not able to do so with a mixed dataset. For further study, we could find a different method that would be appropriate for our dataset. Since hierarchical clustering and spectral clustering performed terribly, there may be other unsupervised learning methods that would cluster the dataset better. We could test the the final models on an external dataset to check for generalizability and test more parameters.
 
 ### Team Member Contribution
 
-Bich-Yen Pham: question and background, data preparation and exploration, spectral clustering, KNN, SVM analysis, conclusions
+**Bich-Yen Pham:** question and background, data preparation and exploration, spectral clustering, KNN, SVM analysis SKILL, conclusions
 
-Katherine Yang: question and background, data preparation and exploration, hierarchical clustering, random forest, conclusions
+**Katherine Yang:** question and background, data preparation and exploration, hierarchical clustering, random forest, conclusions
 
 ### AI Assistance
 
-An AI agent was implemented to analyze the dataset with SVM by using a skill. In addition, it was used to help troubleshoot errors and format graphs.
+An AI agent was implemented to analyze the dataset with SVM by using a skill. In addition, it was used to help with coding, to troubleshoot errors, to create and format tables and graphs, and to ensure the supervised learning methods were consistent. The AI agent helped in implementing Gower's distance to our methods.
 
 ## References
+
+Agar, C. (2024, August 29). *Gower's distance for mixed data types.* GitHub. https://crispinagar.github.io/blogs/gower-distance.html.
+
+Carrascosa, I. P. (2025, November 25). *K-Means Cluster Evaluation with Silhouette Analysis.* Machine Learning Mastery. https://machinelearningmastery.com/k-means-cluster-evaluation-with-silhouette-analysis/.
+
+Hoz-Correa, E., Mendoza-Palechor, F. E., Hoz-Manotas, A., Morales-Ortega, R. C., Adriana, S. H. (2019). Obesity Level Estimation Software based on Decision Trees. *Journal of Computer Science*, 15(1), 67.77. 10.3844/jcssp.2019.67.77​
+
+Mendoza-Palechor, F., & Hoz-Manotas, A. (2019). Dataset for estimation of obesity levels based on eating habits and physical condition in individuals from Colombia, Peru and Mexico. *Data in Brief*, 25, 104344. 10.1016/j.dib.2019.104344​
+
+Zhu, R. (2026). *K-Nearest Neighbors.* GitHub. https://teazrq.github.io/stat432rpy/topics/nearest-neighbors/knn-and-local-averaging.html.
