@@ -324,9 +324,19 @@ for (method_name in names(methods)) {
 }
 
 # Display results, highest silhouette first
-silhouette_results[
-  order(-silhouette_results$Average_Silhouette), 
+silhouette_results_report <- silhouette_results[
+  order(-silhouette_results$Average_Silhouette),
 ]
+names(silhouette_results_report) <- c(
+  "Linkage Method", "Number of Clusters", "Average Silhouette"
+)
+knitr::kable(
+  silhouette_results_report,
+  row.names = FALSE,
+  digits = 4,
+  align = c("l", "r", "r"),
+  caption = "Hierarchical clustering silhouette results by linkage method and cluster count"
+)
 library(ggplot2)
 ggplot(silhouette_results,
        aes(x = Clusters,
@@ -369,15 +379,22 @@ for (method_name in names(methods)) {
 }
 
 knitr::kable(cluster_sizes)
+
+best_hc_index <- which.max(silhouette_results$Average_Silhouette)
+best_hc_method <- as.character(silhouette_results$Method[best_hc_index])
+best_hc_k <- silhouette_results$Clusters[best_hc_index]
+best_hc_score <- silhouette_results$Average_Silhouette[best_hc_index]
+best_hc_labels <- cutree(methods[[as.character(best_hc_method)]], k = best_hc_k)
+best_hc_sizes <- sort(as.integer(table(best_hc_labels)))
 ```
 
-Single linkage achieved the highest average silhouette score of approximately `r round(max(silhouette_results$Average_Silhouette), digits = 2)` at (k=2). However, the resulting clusters were extremely imbalanced, with some clusters having just one observation. Average linkage showed a similar pattern, with a highest silhouette score of approximately 0.43 at (k=2), but also produced highly imbalanced clusters in a similar manner to single linkage. Complete linkage produced more balanced cluster sizes compared to the other methods. However, its highest silhouette score was only approximately 0.35, suggesting relatively weak separation between clusters.
+Among the tested linkage methods and cluster counts, `r best_hc_method` with $k = `r best_hc_k`$ had the highest mean silhouette (`r round(best_hc_score, 4)`). Its cluster sizes, from smallest to largest, were `r paste(best_hc_sizes, collapse = ", ")`. The silhouette score should be interpreted alongside these sizes: a strong score for a highly imbalanced partition may not indicate useful subgroups. The table and plot show the results for the other settings. Overall, the results do not provide strong evidence of distinct natural groupings in the lifestyle characteristics.
 
-Overall, although single linkage achieved the highest silhouette score, its extremely imbalanced cluster sizes make the results difficult to interpret meaningfully. Complete linkage produced more balanced groups, but the relatively low silhouette scores suggest that these clusters were not strongly separated. Therefore, hierarchical clustering did not provide strong evidence of distinct natural groupings within the lifestyle characteristics of the dataset.
+The extremely imbalanced cluster sizes make the results difficult to interpret meaningfully. Complete linkage produced more balanced groups, but the relatively low silhouette scores suggest that these clusters were not strongly separated. Therefore, hierarchical clustering did not provide strong evidence of distinct natural groupings within the lifestyle characteristics of the dataset.
 
 ### Spectral Clustering
 
-For a dataset that consists of continuous and categorical predictors, Gower's distance was used for spectral clustering. Gower's distance measures how similar two observations are when there is a mixed dataset (Agar, 2024).
+For a dataset that consists of continuous and categorical predictors, Gower's distance was used to calculate average silhouette. It measures how similar two observations are when there is a mixed dataset (Agar, 2024).
 
 ```{r}
 #| fig-width: 10
