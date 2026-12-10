@@ -690,7 +690,7 @@ KNN was tuned by $k$, distance, and kernel type with mean 5-fold cross validatio
 
 The candidate KNN models with Manhattan distance and Gower's distance have the same number of clusters; the candidate KNN model with Euclidean distance has two fewer clusters. "Larger neighborhoods average more noise, making the fitted function more stable. They also reach farther from the target, which can hide local features of the sine curve. Smaller neighborhoods retain those features but are more sensitive to the noise." (Zhu, 2026).
 
-The best settings for KNN were used on a testing dataset. Its misclassification rate is `r round(test_cv, digits = 4) * 100`%. This is a somewhat low test error, but it is not lower than 10%. This suggests that the final model can make decent predictions around `r round(accuracy, digits = 4) * 100`% of the time. However, it would be difficult to generalize this model because a large majority of the data was synthetically generated.
+The best settings for KNN were used on a testing dataset. Its misclassification rate is `r round(test_cv, digits = 4) * 100`%. This is a somewhat low test error, but it is not lower than 10%. This suggests that the final model can make decent predictions around `r round(knn_accuracy, digits = 4) * 100`% of the time. However, it would be difficult to generalize this model because a large majority of the data was synthetically generated.
 
 ### Random Forest
 
@@ -1280,7 +1280,7 @@ Overall, our findings suggest that demographics, lifestyle, and behavioral chara
 Variable importance results from our Random Forest model show that Gender and Age were the most influential predictors, follow by lifestyle-related factors such as alcohol consumption and family history of overweight. These findings suggest that obesity classifications are associated with multiple demographic, and lifestyle/behavioral characteristics instead of a single lifestyle factor.
 
 However, variable importance does not imply causation, and our results should be interpreted as predictive associations rather than evidence of the characteristics directly causing obesity. All in all, our analysis demonstrates the potential of using statistical and machine learning methods to identify patterns and predict obesity classifications using demographic and lifestyle information.
-
+0                                                                                                                   
 ### Limitations
 
 The final models were difficult to generalize because the authors synthetically generated 77% of the data. If these models were to be implemented, the population would be limited to Columbia, Peru, and Mexico because responses were collected from these countries. In addition, since the responses were recorded from an anonymous online web survey, there may be potentially response bias.
