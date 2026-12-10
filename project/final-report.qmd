@@ -683,7 +683,7 @@ knitr::kable(
   cm_short,
   caption = "Held-out KNN confusion matrix (rows: actual; columns: predicted)"
 )
-test_cv <- 1 - accuracy
+test_cv <- 1 - knn_accuracy
 ```
 
 KNN was tuned by $k$, distance, and kernel type with mean 5-fold cross validation. The table above lists the best model for each distance type. Based on the misclassification rate alone, it appears that the KNN model with $k = 7$, Gower's distance, and a triangular kernel is best candidate model due to its lowest misclassification rate of `r round(lowest_cv_error, digits = 4) * 100`%.
@@ -822,7 +822,7 @@ rf_test_pred <- final_labels
 
 final_accuracy <- mean(final_labels == test_y)
 
-final_accuracy
+rf_accuracy <- final_accuracy
 
 rf_confusion <- table(Actual = test_y, Predicted = final_labels)
 
@@ -845,7 +845,7 @@ importance_table <- importance_table[
 
 knitr::kable(importance_table, digits = 4)
 ```
-The Random Forest model achieved an overall test accuracy of approximately 82.7%. During five-fold cross-validation, the best-performing configuration used an mtry value of 8 and an nmin value of 5. This means that the model randomly considered 8 of the 14 available predictors at each split. This introduces more variation between the individual decision trees and helps reduce their correlation, and by encouraging the trees to make (somewhat) different decisions, Random Forest can combine their predictions to produce a more reliable overall classification (this does not guarantee every tree is different, but it helps increase diversity within Random Forest). This allowed the trees to consider different combinations of predictors when making decisions.
+The Random Forest model achieved an overall test accuracy of approximately `r round(rf_accuracy * 100, 2)`%. During five-fold cross-validation, the best-performing configuration used an mtry value of 8 and an nmin value of 5. This means that the model randomly considered 8 of the 14 available predictors at each split. This introduces more variation between the individual decision trees and helps reduce their correlation, and by encouraging the trees to make (somewhat) different decisions, Random Forest can combine their predictions to produce a more reliable overall classification (this does not guarantee every tree is different, but it helps increase diversity within Random Forest). This allowed the trees to consider different combinations of predictors when making decisions.
 
 Gender and Age were the most important predictors, followed by alcohol consumption, vegetable consumption frequency, and family_history_of_overweight. The model performed particularly well when predicting Obesity Type II and Obesity Type III, but had more difficulty distinguishing between Normal Weight and Overweight Level II.
 
@@ -1075,7 +1075,7 @@ library(ggplot2)
 
 accuracy_data <- data.frame(
   Model = c("KNN", "Random Forest", "SVM"),
-  Accuracy = c(knn_accuracy, final_accuracy, svm_accuracy)
+  Accuracy = c(knn_accuracy, rf_accuracy, svm_accuracy)
 )
 
 ggplot(accuracy_data, aes(x = Model, y = Accuracy)) +
@@ -1114,6 +1114,7 @@ ggplot(accuracy_data, aes(x = Model, y = Accuracy)) +
   ) +
   theme_minimal()
 ```
+The majority-class baseline achieved an accuracy of about 16.7%, representing the accuracy of always predicting the most frequent obesity category, which here is Obesity Type I. On the other hand, KNN, Random Forest, and SVM achieved accuracies of 80% or greater. This is a substantial difference, and it suggests that all three models were able to identify meaningful patterns in the predictor variables and distinguish between obesity categories better than a basic prediction strategy.
 
 ### Comparisons
 
@@ -1274,7 +1275,11 @@ The refinements to the SKILL file were
 
 It was difficult to cluster due to having many observations (2000+) for the unsupervised learning methods. In addition, with the numerous observations, it was computationally expensive, and the report took about 20+ minutes to render (especially for the spectral clustering section). For the supervised learning methods, the final models had fairly good predictive performances, and they had decent sensitivity and specificity.
 
-We were not able to identify how eating habits and physical activity relate to obesity levels because these predictors were not able to fit into clusters easily. In terms of predicting obesity levels based on eating habits and physical activity, physical characteristics, such as gender and age were more important variables than the others. This does not mean lifestyle factors are unimportant; they simply contribute less to the model's predictive performance.
+Overall, our findings suggest that demographics, lifestyle, and behavioral characteristics can be useful for predicting obesity classifications. Although hierarchical and spectral clustering did not find strong evidence of distinct natural groupings within lifestyle characteristics, our supervised learning models achieved accuracies of 80% or higher. Also, all three models substantially outperformed the majority-class baseline of 16.7%, indicating that they were able to identify meaningful patterns in the data and distinguish between obesity categories. 
+
+Variable importance results from our Random Forest model show that Gender and Age were the most influential predictors, follow by lifestyle-related factors such as alcohol consumption and family history of overweight. These findings suggest that obesity classifications are associated with multiple demographic, and lifestyle/behavioral characteristics instead of a single lifestyle factor.
+
+However, variable importance does not imply causation, and our results should be interpreted as predictive associations rather than evidence of the characteristics directly causing obesity. All in all, our analysis demonstrates the potential of using statistical and machine learning methods to identify patterns and predict obesity classifications using demographic and lifestyle information.
 
 ### Limitations
 
