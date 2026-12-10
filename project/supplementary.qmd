@@ -17,9 +17,6 @@ format:
 execute:
   warning: FALSE
   message: FALSE
-
-project:
-  execute-dir: project
 ---
 
 ## Unsupervised Learning
@@ -35,14 +32,14 @@ library(GGally)
 library(patchwork)
 set.seed(42301)
 
-df <- read.csv("data/ObesityDataSet_raw_and_data_sintetic.csv")
+df <- read.csv("data/ObesityDataSet_raw_and_data_sinthetic.csv")
 cat_cols <- c("Gender", "family_history_with_overweight", "FAVC", "CAEC",
               "SMOKE", "SCC", "CALC", "MTRANS", "NObeyesdad")
 df[cat_cols] <- lapply(df[cat_cols], factor)
 df$CAEC <- ordered(df$CAEC, levels = c("no", "Sometimes", "Frequently", "Always"))
 df$CALC <- ordered(df$CALC, levels = c("no", "Sometimes", "Frequently", "Always"))
 X <- df[, setdiff(names(df), c("NObeyesdad", "Weight", "Height")), drop = FALSE]
-
+X <- X[, !names(X) %in% c("Weight", "Height")]
 # Find the best number of cluster (k)
 k_vals <- seq(from = 2, to = 20, by = 2)
 gower_distance <- daisy(X, metric = "gower")
@@ -133,6 +130,133 @@ patchwork::wrap_plots(parallel_plots, ncol = 4, nrow = 2)
 ## Supervised Learning
 
 ### Random Forest
+
+```{r}
+library(RLT)
+set.seed(43201)
+
+# Prepare data
+df$NObeyesdad <- as.factor(df$NObeyesdad) 
+predictor_names <- setdiff(
+  names(df),
+  c("NObeyesdad", "Weight", "Height")
+)
+y <- df$NObeyesdad # Response
+
+# Reuse the stratified train/test split from the KNN analysis
+train_index <- as.vector(train_rows)
+
+train_data <- df[train_index, ]
+test_data <- df[-train_index, ]
+
+# Separate predictors and response
+train_x <- train_data[, predictor_names, drop = FALSE]
+train_y <- train_data$NObeyesdad
+
+test_x <- test_data[, predictor_names, drop = FALSE]
+test_y <- test_data$NObeyesdad
+
+mtry_values <- c(4, 8, 12, 14)
+nmin_values <- c(5, 10, 20, 30)
+
+results_cv <- data.frame(
+  mtry = numeric(),
+  nmin = numeric(),
+  cv_accuracy = numeric()
+)
+
+for (i in seq_along(mtry_values)) {
+  for (j in seq_along(nmin_values)) {
+    
+    fold_accuracies <- numeric(5)
+    
+    for (k in 1:5) {
+      
+      # Split training and validation
+      cv_train_x <- train_x[fold_id != k, , drop = FALSE]
+      cv_train_y <- train_y[fold_id != k]
+      
+      cv_valid_x <- train_x[fold_id == k, , drop = FALSE]
+      cv_valid_y <- train_y[fold_id == k]
+      
+      # Random forest
+      fit_cv <- RLT::RLT(
+        cv_train_x, cv_train_y,
+        model = "classification",
+        ntrees = 500,
+        mtry = mtry_values[i],
+        nmin = nmin_values[j],
+        resample.prob = 1,
+        replacement = TRUE,
+        use.cores = 1,
+        print.summary = 0
+      )
+      
+      # Predict the validation observations
+      pred_cv <- predict(fit_cv, cv_valid_x)$Prediction
+      
+      predicted_labels <- factor(
+        pred_cv,
+        levels = 0:6,
+        labels = levels(train_y)
+      )
+      
+      # Calculate validation accuracy
+      fold_accuracies[k] <- mean(predicted_labels == cv_valid_y)
+    }
+    
+    # Average accuracy across the five folds
+    results_cv <- rbind(
+      results_cv,
+      data.frame(
+        mtry = mtry_values[i],
+        nmin = nmin_values[j],
+        cv_accuracy = mean(fold_accuracies)
+      )
+    )
+  }
+}
+results_cv_report <- results_cv[order(-results_cv$cv_accuracy), ]
+names(results_cv_report) <- c(
+  "Predictors per split (mtry)", "Minimum node size (nmin)", "CV accuracy"
+)
+knitr::kable(
+  results_cv_report,
+  row.names = FALSE,
+  digits = 4,
+  align = c("r", "r", "r"),
+  caption = "Random Forest tuning results (5-fold CV)"
+)
+best_rf <- results_cv[which.max(results_cv$cv_accuracy), ]
+# Refit
+set.seed(43201)
+
+final_fit <- RLT::RLT(
+  train_x, train_y,
+  model = "classification",
+  ntrees = 500,
+  mtry = best_rf$mtry,
+  nmin = best_rf$nmin,
+  resample.prob = 1,
+  replacement = TRUE,
+  use.cores = 1,
+  print.summary = 0
+)
+
+final_pred <- predict(final_fit, test_x)$Prediction
+
+final_labels <- factor(
+  final_pred,
+  levels = 0:6,
+  labels = levels(train_y)
+)
+rf_test_pred <- final_labels
+
+final_accuracy <- mean(final_labels == test_y)
+rf_accuracy <- final_accuracy
+
+rf_confusion <- table(Actual = test_y, Predicted = final_labels)
+```
 
 ```{r}
 # Metrics for Random Forest
