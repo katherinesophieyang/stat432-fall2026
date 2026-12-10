@@ -1,0 +1,25 @@
+## Supplementary
+```{r}
+# Metrics for Random Forest
+
+TP <- diag(rf_confusion)
+precision <- TP / colSums(rf_confusion)
+recall <- TP / rowSums(rf_confusion)
+f1 <- 2 * (precision * recall) / (precision + recall)
+
+class_names <- rownames(rf_confusion)
+
+rf_metrics <- data.frame(
+  Class = class_names,
+  Precision = precision,
+  Recall = recall,
+  F1_Score = f1
+)
+
+knitr::kable(
+  rf_metrics,
+  digits = 3,
+  caption = "Random Forest Classification Metrics"
+)
+```
+The Random Forest model showed relatively consistent classification performance across the seven obesity categories. Most categories achieved F1-scores over 0.75, which indicates the model generally performed well in balancing precision and recall. The strongest performance was seen with Obesity_Type_II and Obesity_Type_III, but the model had more difficulty predicting Normal Weight, which is consistent with the KNN results. Overall, these results suggest that the Random Forest model was able to predict most obesity classifications, with some categories being a little more difficult to distinguish than the others.
