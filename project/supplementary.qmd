@@ -1,4 +1,139 @@
-## Supplementary
+---
+title: "Supplementary Materials"
+pagetitle: "Supplementary Materials"
+body-classes: "lecture-page project-page"
+format:
+  html:
+    embed-resources: true
+    html-math-method: mathml
+    page-layout: full
+    toc: true
+    toc-location: body
+    toc-title: "On this page"
+    toc-depth: 2
+    code-fold: true
+    code-summary: "Show the workflow"
+
+execute:
+  warning: FALSE
+  message: FALSE
+
+project:
+  execute-dir: project
+---
+
+## Unsupervised Learning
+
+### Spectral Clustering
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+library(cluster)
+library(SpectralClMixed)
+library(GGally)
+library(patchwork)
+set.seed(42301)
+
+df <- read.csv("data/ObesityDataSet_raw_and_data_sintetic.csv")
+cat_cols <- c("Gender", "family_history_with_overweight", "FAVC", "CAEC",
+              "SMOKE", "SCC", "CALC", "MTRANS", "NObeyesdad")
+df[cat_cols] <- lapply(df[cat_cols], factor)
+df$CAEC <- ordered(df$CAEC, levels = c("no", "Sometimes", "Frequently", "Always"))
+df$CALC <- ordered(df$CALC, levels = c("no", "Sometimes", "Frequently", "Always"))
+X <- df[, setdiff(names(df), c("NObeyesdad", "Weight", "Height")), drop = FALSE]
+
+# Find the best number of cluster (k)
+k_vals <- seq(from = 2, to = 20, by = 2)
+gower_distance <- daisy(X, metric = "gower")
+
+# Initialize
+spectral.fits <- vector("list", length(k_vals))
+cluster_size_rows <- vector("list", length(k_vals))
+comparison <- data.frame(
+  k = k_vals,
+  avg_silhouette = NA_real_,
+  category_wt = NA_real_,
+  bt_wt_ss = NA_real_,
+  smallest_cluster = NA_integer_
+)
+
+for (i in seq_along(k_vals)){
+  k <- k_vals[i]
+  
+  # Perform spectral clustering on mixed dataset (categorical + numeric)
+  spectral.fits[[i]] <- mspec(X, k = k, starts = 10, its = 300)
+  
+  cluster_sizes <- table(factor(spectral.fits[[i]]$cluster, levels = seq_len(k)))
+  cluster_size_rows[[i]] <- data.frame(
+    k = k,
+    Cluster = seq_len(k),
+    Observations = as.integer(cluster_sizes)
+  )
+  silhouette_value <- silhouette(spectral.fits[[i]]$cluster, gower_distance)
+  
+  comparison$avg_silhouette[i] <- mean(silhouette_value[, "sil_width"])
+  comparison$category_wt[i] <- as.numeric(spectral.fits[[i]]$"cat_wt")
+  comparison$bt_wt_ss[i] <- as.numeric(spectral.fits[[i]]$"bt/wt_ss")
+  comparison$smallest_cluster[i] <- min(cluster_sizes)
+}
+cluster_size_table <- do.call(rbind, cluster_size_rows)
+```
+
+#### Spectral Cluster Sizes
+
+```{r}
+knitr::kable(
+  cluster_size_table,
+  row.names = FALSE,
+  caption = "Number of observations in each spectral cluster for every tested k"
+)
+```
+
+#### Additional Parallel-Coordinate Plots
+
+```{r}
+#| fig-width: 16
+#| fig-height: 10
+#| out-width: 100%
+plot_vars <- c(
+  names(X)[1:4],
+  names(X)[6:10],
+  "MTRANS"
+)
+parallel_data <- X[, plot_vars, drop = FALSE]
+parallel_data[] <- lapply(parallel_data, function(x) {
+  if (is.factor(x)) as.numeric(x) else x
+})
+
+plot_k_values <- setdiff(k_vals, c(2, 10))
+parallel_plots <- lapply(plot_k_values, function(k) {
+  plot_data <- parallel_data
+  plot_data$Cluster <- factor(spectral.fits[[match(k, k_vals)]]$cluster)
+
+  GGally::ggparcoord(
+    data = plot_data,
+    columns = seq_along(plot_vars),
+    groupColumn = "Cluster",
+    scale = "uniminmax",
+    alphaLines = 0.15,
+    title = paste("Parallel-Coordinate Plot for k =", k)
+  ) +
+    ggplot2::guides(color = ggplot2::guide_legend(
+      override.aes = list(linewidth = 2, alpha = 1)
+    )) +
+    ggplot2::theme(
+      axis.text.x = ggplot2::element_text(angle = 90, hjust = 1)
+    )
+})
+
+patchwork::wrap_plots(parallel_plots, ncol = 4, nrow = 2)
+```
+
+## Supervised Learning
+
+### Random Forest
+
 ```{r}
 # Metrics for Random Forest
 
@@ -22,4 +157,38 @@ knitr::kable(
   caption = "Random Forest Classification Metrics"
 )
 ```
+
 The Random Forest model showed relatively consistent classification performance across the seven obesity categories. Most categories achieved F1-scores over 0.75, which indicates the model generally performed well in balancing precision and recall. The strongest performance was seen with Obesity_Type_II and Obesity_Type_III, but the model had more difficulty predicting Normal Weight, which is consistent with the KNN results. Overall, these results suggest that the Random Forest model was able to predict most obesity classifications, with some categories being a little more difficult to distinguish than the others.
+
+## Appendix: SVM Analysis Skill
+
+**Source:** `project/SKILL.md`\
+**Skill name:** `SVM-analysis`\
+**Description:** Use only when explicitly invoked to compare SVM classifiers, select a model with cross-validation, evaluate it once on a reserved test set, and write a concise statistical report.\
+**Invocation:** User-invocable; model invocation disabled.
+
+### SVM Analysis
+
+Use this workflow only when the user explicitly invokes this skill and supplies the dataset, response, and predictors. Do not assume variable names, class count, coding, or results. Ask for missing inputs before analysis. Use only SVM or combinations of their predicted class probabilities as classifiers.
+
+### Analysis Procedure
+
+1.  Identify the response, predictors, class labels, and any required coding. Decide whether the response is nominal or ordinal; do not treat an ordered response as ordinal unless that matches the prediction goal. Check for missing/non-numeric predictors and class counts. Remove any predictors that are related to the response variable. Determine if the data are suitable for an SVM analysis.
+2.  If there is already a seed, use that one. If not, set and report a random seed.
+3.  **Select at least 3 kernels** to consider, such as linear, radial, or polynomial, and explain why the kernels were selected.
+4.  Tune only the important settings for each SVM candidate and use cross-validation to tune them. If there is already a train/test split, use those indices for cross-validation.
+5.  If there is already an evaluation method, use that one to select the final model. If not, choose an appropriate evaluation method that supports selecting a final model and explain why.
+
+### Report Requirements
+
+Create the analysis report as a Quarto `.qmd` file, following the structure and conventions of the user's homework `.qmd` files. Configure it to render as `.html`, run the document, and verify that the rendered HTML is current and opens successfully.
+
+Produce a clearly readable analysis report that fits on at most 2 printed page at 11-point font. Include:
+
+- Brief background information about the data and why an SVM analysis is required (if there is already background information, do not repeat it).
+- A compact table of candidate settings, their average CV misclassification rates, and the selected model.
+- A figure that justifies choosing the final model and a caption that explains what the figure is and why the final model is selected.
+- A confusion matrix.
+- A brief description of candidates and CV procedure, the selection, main findings, and limitations.
+- Interpretation of the fit and key numerical results.
+- Prioritize evidence needed to justify the final model.
