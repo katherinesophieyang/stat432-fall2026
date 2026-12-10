@@ -133,10 +133,15 @@ patchwork::wrap_plots(parallel_plots, ncol = 4, nrow = 2)
 
 ```{r}
 library(RLT)
+library(caret)
 set.seed(43201)
 
 # Perform a 80/20 data split
-train_rows <- createDataPartition(y = df$NObeyesdad, p = 0.80, list = FALSE)
+train_rows <- caret::createDataPartition(
+  y = df$NObeyesdad,
+  p = 0.80,
+  list = FALSE
+)
 train_data <- df[train_rows, ]
 test_data  <- df[-train_rows, ]
 
