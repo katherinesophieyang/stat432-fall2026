@@ -2253,34 +2253,34 @@ vertical-align: -.125em;
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>df<span class="sc">$</span>CAEC <span class="ot">&lt;-</span> <span class="fu">ordered</span>(df<span class="sc">$</span>CAEC, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;no&quot;</span>, <span class="st">&quot;Sometimes&quot;</span>, <span class="st">&quot;Frequently&quot;</span>, <span class="st">&quot;Always&quot;</span>))</span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>df<span class="sc">$</span>CALC <span class="ot">&lt;-</span> <span class="fu">ordered</span>(df<span class="sc">$</span>CALC, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;no&quot;</span>, <span class="st">&quot;Sometimes&quot;</span>, <span class="st">&quot;Frequently&quot;</span>, <span class="st">&quot;Always&quot;</span>))</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> df[, <span class="fu">setdiff</span>(<span class="fu">names</span>(df), <span class="fu">c</span>(<span class="st">&quot;NObeyesdad&quot;</span>, <span class="st">&quot;Weight&quot;</span>, <span class="st">&quot;Height&quot;</span>)), drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> X[, <span class="sc">!</span><span class="fu">names</span>(X) <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Weight&quot;</span>, <span class="st">&quot;Height&quot;</span>)]</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Find the best number of cluster (k)</span></span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>k_vals <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="at">from =</span> <span class="dv">2</span>, <span class="at">to =</span> <span class="dv">20</span>, <span class="at">by =</span> <span class="dv">2</span>)</span>
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>gower_distance <span class="ot">&lt;-</span> <span class="fu">daisy</span>(X, <span class="at">metric =</span> <span class="st">&quot;gower&quot;</span>)</span>
 <span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialize</span></span>
 <span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>spectral.fits <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">&quot;list&quot;</span>, <span class="fu">length</span>(k_vals))</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>cluster_size_rows <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">&quot;list&quot;</span>, <span class="fu">length</span>(k_vals))</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> k_vals,</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">avg_silhouette =</span> <span class="cn">NA_real_</span>,</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">category_wt =</span> <span class="cn">NA_real_</span>,</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>  <span class="at">bt_wt_ss =</span> <span class="cn">NA_real_</span>,</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">smallest_cluster =</span> <span class="cn">NA_integer_</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(k_vals)){</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>  k <span class="ot">&lt;-</span> k_vals[i]</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Perform spectral clustering on mixed dataset (categorical + numeric)</span></span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>  spectral.fits[[i]] <span class="ot">&lt;-</span> <span class="fu">mspec</span>(X, <span class="at">k =</span> k, <span class="at">starts =</span> <span class="dv">10</span>, <span class="at">its =</span> <span class="dv">300</span>)</span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  cluster_sizes <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="fu">factor</span>(spectral.fits[[i]]<span class="sc">$</span>cluster, <span class="at">levels =</span> <span class="fu">seq_len</span>(k)))</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  cluster_size_rows[[i]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">k =</span> k,</span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">Cluster =</span> <span class="fu">seq_len</span>(k),</span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">Observations =</span> <span class="fu">as.integer</span>(cluster_sizes)</span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>cluster_size_counts <span class="ot">&lt;-</span> <span class="fu">matrix</span>(</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  <span class="cn">NA_integer_</span>,</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">nrow =</span> <span class="fu">length</span>(k_vals),</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">ncol =</span> <span class="fu">max</span>(k_vals)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> k_vals,</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="at">avg_silhouette =</span> <span class="cn">NA_real_</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">category_wt =</span> <span class="cn">NA_real_</span>,</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">bt_wt_ss =</span> <span class="cn">NA_real_</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">smallest_cluster =</span> <span class="cn">NA_integer_</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(k_vals)){</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>  k <span class="ot">&lt;-</span> k_vals[i]</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Perform spectral clustering on mixed dataset (categorical + numeric)</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  spectral.fits[[i]] <span class="ot">&lt;-</span> <span class="fu">mspec</span>(X, <span class="at">k =</span> k, <span class="at">starts =</span> <span class="dv">10</span>, <span class="at">its =</span> <span class="dv">300</span>)</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  </span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>  cluster_sizes <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="fu">factor</span>(spectral.fits[[i]]<span class="sc">$</span>cluster, <span class="at">levels =</span> <span class="fu">seq_len</span>(k)))</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>  cluster_size_counts[i, <span class="fu">seq_len</span>(k)] <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(cluster_sizes)</span>
 <span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>  silhouette_value <span class="ot">&lt;-</span> <span class="fu">silhouette</span>(spectral.fits[[i]]<span class="sc">$</span>cluster, gower_distance)</span>
 <span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>  </span>
 <span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>  comparison<span class="sc">$</span>avg_silhouette[i] <span class="ot">&lt;-</span> <span class="fu">mean</span>(silhouette_value[, <span class="st">&quot;sil_width&quot;</span>])</span>
@@ -2288,7 +2288,12 @@ vertical-align: -.125em;
 <span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>  comparison<span class="sc">$</span>bt_wt_ss[i] <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(spectral.fits[[i]]<span class="sc">$</span><span class="st">&quot;bt/wt_ss&quot;</span>)</span>
 <span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>  comparison<span class="sc">$</span>smallest_cluster[i] <span class="ot">&lt;-</span> <span class="fu">min</span>(cluster_sizes)</span>
 <span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>cluster_size_table <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, cluster_size_rows)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>cluster_size_table <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>  <span class="at">k =</span> k_vals,</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>  cluster_size_counts,</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(cluster_size_table) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;k&quot;</span>, <span class="fu">paste</span>(<span class="st">&quot;Cluster&quot;</span>, <span class="fu">seq_len</span>(<span class="fu">max</span>(k_vals))))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <section id="spectral-cluster-sizes" class="level4">
@@ -2299,568 +2304,291 @@ vertical-align: -.125em;
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  cluster_size_table,</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Number of observations in each spectral cluster for every tested k&quot;</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">na =</span> <span class="st">&quot;&quot;</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;r&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="fu">max</span>(k_vals))),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Cluster sizes for each tested k (blank means the cluster is not present)&quot;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
-<caption>Number of observations in each spectral cluster for every tested k</caption>
+<caption>Cluster sizes for each tested k (blank means the cluster is not present)</caption>
+<colgroup>
+<col style="width: 1%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 4%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+<col style="width: 5%">
+</colgroup>
 <thead>
 <tr class="header">
 <th style="text-align: right;">k</th>
-<th style="text-align: right;">Cluster</th>
-<th style="text-align: right;">Observations</th>
+<th style="text-align: right;">Cluster 1</th>
+<th style="text-align: right;">Cluster 2</th>
+<th style="text-align: right;">Cluster 3</th>
+<th style="text-align: right;">Cluster 4</th>
+<th style="text-align: right;">Cluster 5</th>
+<th style="text-align: right;">Cluster 6</th>
+<th style="text-align: right;">Cluster 7</th>
+<th style="text-align: right;">Cluster 8</th>
+<th style="text-align: right;">Cluster 9</th>
+<th style="text-align: right;">Cluster 10</th>
+<th style="text-align: right;">Cluster 11</th>
+<th style="text-align: right;">Cluster 12</th>
+<th style="text-align: right;">Cluster 13</th>
+<th style="text-align: right;">Cluster 14</th>
+<th style="text-align: right;">Cluster 15</th>
+<th style="text-align: right;">Cluster 16</th>
+<th style="text-align: right;">Cluster 17</th>
+<th style="text-align: right;">Cluster 18</th>
+<th style="text-align: right;">Cluster 19</th>
+<th style="text-align: right;">Cluster 20</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td style="text-align: right;">2</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">12</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">2099</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: right;">4</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">165</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">389</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">272</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">1285</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">6</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">394</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">400</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">267</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">613</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">163</td>
+<td style="text-align: right;">274</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
 <tr class="even">
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">274</td>
-</tr>
-<tr class="odd">
 <td style="text-align: right;">8</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">33</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">205</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">127</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">274</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">400</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">613</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">394</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">65</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">10</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">99</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">103</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">345</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">180</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">99</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">161</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">54</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">329</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">9</td>
 <td style="text-align: right;">284</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">10</td>
 <td style="text-align: right;">457</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">137</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">100</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">164</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">320</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">347</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">79</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">95</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">29</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">9</td>
 <td style="text-align: right;">178</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">10</td>
 <td style="text-align: right;">329</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">11</td>
 <td style="text-align: right;">51</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">12</td>
 <td style="text-align: right;">282</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">14</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">138</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">54</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">103</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">167</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">93</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">252</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">158</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">292</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">9</td>
 <td style="text-align: right;">160</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">10</td>
 <td style="text-align: right;">139</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">11</td>
 <td style="text-align: right;">271</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">12</td>
 <td style="text-align: right;">59</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">13</td>
 <td style="text-align: right;">177</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">14</td>
-<td style="text-align: right;">14</td>
 <td style="text-align: right;">48</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: right;">16</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">142</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">71</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">58</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">122</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">111</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">27</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">96</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">63</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">9</td>
 <td style="text-align: right;">395</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">10</td>
 <td style="text-align: right;">220</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">11</td>
 <td style="text-align: right;">98</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">12</td>
 <td style="text-align: right;">173</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">13</td>
 <td style="text-align: right;">71</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">14</td>
 <td style="text-align: right;">135</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">15</td>
 <td style="text-align: right;">99</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">16</td>
 <td style="text-align: right;">230</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
 <tr class="odd">
 <td style="text-align: right;">18</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">133</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">194</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">78</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">179</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">295</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">145</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">36</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">136</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">9</td>
 <td style="text-align: right;">267</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">10</td>
 <td style="text-align: right;">54</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">11</td>
 <td style="text-align: right;">42</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">12</td>
 <td style="text-align: right;">47</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">13</td>
 <td style="text-align: right;">97</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">14</td>
 <td style="text-align: right;">53</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">15</td>
 <td style="text-align: right;">97</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">16</td>
 <td style="text-align: right;">71</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">17</td>
 <td style="text-align: right;">131</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">18</td>
-<td style="text-align: right;">18</td>
 <td style="text-align: right;">56</td>
+<td style="text-align: right;">NA</td>
+<td style="text-align: right;">NA</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: right;">20</td>
-<td style="text-align: right;">1</td>
 <td style="text-align: right;">191</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">2</td>
 <td style="text-align: right;">107</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">3</td>
 <td style="text-align: right;">133</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">4</td>
 <td style="text-align: right;">129</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">5</td>
 <td style="text-align: right;">53</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">6</td>
 <td style="text-align: right;">264</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">7</td>
 <td style="text-align: right;">107</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">8</td>
 <td style="text-align: right;">47</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">9</td>
 <td style="text-align: right;">73</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">10</td>
 <td style="text-align: right;">72</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">11</td>
 <td style="text-align: right;">52</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">12</td>
 <td style="text-align: right;">184</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">13</td>
 <td style="text-align: right;">164</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">14</td>
 <td style="text-align: right;">70</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">15</td>
 <td style="text-align: right;">126</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">16</td>
 <td style="text-align: right;">26</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">17</td>
 <td style="text-align: right;">124</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">18</td>
 <td style="text-align: right;">92</td>
-</tr>
-<tr class="odd">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">19</td>
 <td style="text-align: right;">42</td>
-</tr>
-<tr class="even">
-<td style="text-align: right;">20</td>
-<td style="text-align: right;">20</td>
 <td style="text-align: right;">55</td>
 </tr>
 </tbody>
@@ -2916,6 +2644,256 @@ vertical-align: -.125em;
 </div>
 </section>
 </section>
+<section id="hierarchical-clustering" class="level3">
+<h3 class="anchored" data-anchor-id="hierarchical-clustering">Hierarchical Clustering</h3>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the workflow</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(cluster)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Linkage methods</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>methods <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;complete&quot;</span>, <span class="st">&quot;single&quot;</span>, <span class="st">&quot;average&quot;</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Number of clusters to evaluate</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>k_values <span class="ot">&lt;-</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">10</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Store silhouette results</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>silhouette_results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (method <span class="cf">in</span> methods) {</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Perform hierarchical clustering</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  hc <span class="ot">&lt;-</span> <span class="fu">hclust</span>(gower_distance, <span class="at">method =</span> method)</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> k_values) {</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Assign observations to clusters</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    clusters <span class="ot">&lt;-</span> <span class="fu">cutree</span>(hc, <span class="at">k =</span> k)</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Calculate average silhouette</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    sil <span class="ot">&lt;-</span> <span class="fu">silhouette</span>(clusters, gower_distance)</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    avg_sil <span class="ot">&lt;-</span> <span class="fu">mean</span>(sil[, <span class="dv">3</span>])</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    silhouette_results <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>      silhouette_results,</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>        <span class="at">Method =</span> method,</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>        <span class="at">K =</span> k,</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>        <span class="at">Silhouette =</span> avg_sil</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot results</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(silhouette_results,</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>       <span class="fu">aes</span>(<span class="at">x =</span> K, <span class="at">y =</span> Silhouette, <span class="at">color =</span> Method,</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>           <span class="at">group =</span> Method)) <span class="sc">+</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> k_values) <span class="sc">+</span></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;Hierarchical Clustering: Silhouette Scores by K&quot;</span>,</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">&quot;Number of Clusters (K)&quot;</span>,</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">&quot;Average Silhouette Score&quot;</span>,</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>    <span class="at">color =</span> <span class="st">&quot;Linkage Method&quot;</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" src="data:image/png;base64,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" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<details class="code-fold">
+<summary>Show the workflow</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>cluster_sizes <span class="ot">&lt;-</span> <span class="fu">data.frame</span>()</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (method <span class="cf">in</span> methods) {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  hc <span class="ot">&lt;-</span> <span class="fu">hclust</span>(gower_distance, <span class="at">method =</span> method)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> k_values) {</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    clusters <span class="ot">&lt;-</span> <span class="fu">cutree</span>(hc, <span class="at">k =</span> k)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    sizes <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">table</span>(clusters))</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    cluster_sizes <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      cluster_sizes,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">Method =</span> method,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">K =</span> k,</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">Cluster_Sizes =</span> <span class="fu">paste</span>(sizes, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="fu">kable</span>(</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  cluster_sizes,</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Method&quot;</span>, <span class="st">&quot;Number of Clusters (K)&quot;</span>, <span class="st">&quot;Cluster Sizes&quot;</span>),</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Cluster Sizes Across Hierarchical Clustering Methods&quot;</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Cluster Sizes Across Hierarchical Clustering Methods</caption>
+<colgroup>
+<col style="width: 12%">
+<col style="width: 30%">
+<col style="width: 57%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Method</th>
+<th style="text-align: right;">Number of Clusters (K)</th>
+<th style="text-align: left;">Cluster Sizes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">2052, 59</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">1409, 643, 59</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">812, 597, 643, 59</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">193, 597, 619, 643, 59</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">193, 597, 619, 643, 41, 18</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">193, 597, 356, 643, 263, 41, 18</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">193, 13, 356, 643, 584, 263, 41, 18</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">193, 13, 356, 643, 584, 263, 41, 14, 4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">complete</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">193, 13, 356, 631, 584, 263, 12, 41, 14, 4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">2110, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">2109, 1, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">2108, 1, 1, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">2107, 1, 1, 1, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">2106, 1, 1, 1, 1, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">2105, 1, 1, 1, 1, 1, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">2104, 1, 1, 1, 1, 1, 1, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">2103, 1, 1, 1, 1, 1, 1, 1, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">single</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">2102, 1, 1, 1, 1, 1, 1, 1, 1, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">2110, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">2105, 5, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">2104, 1, 5, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">2090, 14, 1, 5, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">2068, 14, 22, 1, 5, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: left;">2068, 14, 21, 1, 5, 1, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: left;">2055, 14, 21, 13, 1, 5, 1, 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;">2055, 12, 21, 13, 1, 5, 2, 1, 1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">average</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: left;">2055, 12, 18, 13, 1, 5, 2, 3, 1, 1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>As the number of clusters increase, the more imbalanced the cluster sizes generally are. Silhouette averages also in general do not improve. Therefore, we just evaluate cluster k = 2 through k = 6.</p>
+</section>
 </section>
 <section id="supervised-learning" class="level2">
 <h2 class="anchored" data-anchor-id="supervised-learning">Supervised Learning</h2>
@@ -2924,117 +2902,118 @@ vertical-align: -.125em;
 <div class="cell">
 <details class="code-fold">
 <summary>Show the workflow</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(RLT)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">43201</span>)</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Perform a 80/20 data split</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>train_rows <span class="ot">&lt;-</span> caret<span class="sc">::</span><span class="fu">createDataPartition</span>(</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> df<span class="sc">$</span>NObeyesdad,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">p =</span> <span class="fl">0.80</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">list =</span> <span class="cn">FALSE</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>train_data <span class="ot">&lt;-</span> df[train_rows, ]</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>test_data  <span class="ot">&lt;-</span> df[<span class="sc">-</span>train_rows, ]</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Create stratified folds once so all supervised models use the same assignments.</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>fold_id <span class="ot">&lt;-</span> <span class="fu">integer</span>(<span class="fu">nrow</span>(train_data))</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (cl <span class="cf">in</span> <span class="fu">levels</span>(train_data<span class="sc">$</span>NObeyesdad)) {</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  rows <span class="ot">&lt;-</span> <span class="fu">which</span>(train_data<span class="sc">$</span>NObeyesdad <span class="sc">==</span> cl)</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  fold_id[rows] <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">length</span>(rows)))</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare data</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>df<span class="sc">$</span>NObeyesdad <span class="ot">&lt;-</span> <span class="fu">as.factor</span>(df<span class="sc">$</span>NObeyesdad) </span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>predictor_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(df),</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">&quot;NObeyesdad&quot;</span>, <span class="st">&quot;Weight&quot;</span>, <span class="st">&quot;Height&quot;</span>)</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> df<span class="sc">$</span>NObeyesdad <span class="co"># Response</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Reuse the stratified train/test split from the KNN analysis</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>train_index <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(train_rows)</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>train_data <span class="ot">&lt;-</span> df[train_index, ]</span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>test_data <span class="ot">&lt;-</span> df[<span class="sc">-</span>train_index, ]</span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Separate predictors and response</span></span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>train_x <span class="ot">&lt;-</span> train_data[, predictor_names, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>train_y <span class="ot">&lt;-</span> train_data<span class="sc">$</span>NObeyesdad</span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>test_x <span class="ot">&lt;-</span> test_data[, predictor_names, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>test_y <span class="ot">&lt;-</span> test_data<span class="sc">$</span>NObeyesdad</span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>mtry_values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">12</span>, <span class="dv">14</span>)</span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>nmin_values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>results_cv <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>  <span class="at">mtry =</span> <span class="fu">numeric</span>(),</span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>  <span class="at">nmin =</span> <span class="fu">numeric</span>(),</span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>  <span class="at">cv_accuracy =</span> <span class="fu">numeric</span>()</span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(mtry_values)) {</span>
-<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="fu">seq_along</span>(nmin_values)) {</span>
-<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>    fold_accuracies <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">5</span>)</span>
-<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (k <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) {</span>
-<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>      </span>
-<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Split training and validation</span></span>
-<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>      cv_train_x <span class="ot">&lt;-</span> train_x[fold_id <span class="sc">!=</span> k, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>      cv_train_y <span class="ot">&lt;-</span> train_y[fold_id <span class="sc">!=</span> k]</span>
-<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>      </span>
-<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>      cv_valid_x <span class="ot">&lt;-</span> train_x[fold_id <span class="sc">==</span> k, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>      cv_valid_y <span class="ot">&lt;-</span> train_y[fold_id <span class="sc">==</span> k]</span>
-<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>      </span>
-<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Random forest</span></span>
-<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>      fit_cv <span class="ot">&lt;-</span> RLT<span class="sc">::</span><span class="fu">RLT</span>(</span>
-<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>        cv_train_x, cv_train_y,</span>
-<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>        <span class="at">model =</span> <span class="st">&quot;classification&quot;</span>,</span>
-<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>        <span class="at">ntrees =</span> <span class="dv">500</span>,</span>
-<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>        <span class="at">mtry =</span> mtry_values[i],</span>
-<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>        <span class="at">nmin =</span> nmin_values[j],</span>
-<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>        <span class="at">resample.prob =</span> <span class="dv">1</span>,</span>
-<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>        <span class="at">replacement =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>        <span class="at">use.cores =</span> <span class="dv">1</span>,</span>
-<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>        <span class="at">print.summary =</span> <span class="dv">0</span></span>
-<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>      )</span>
-<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>      </span>
-<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Predict the validation observations</span></span>
-<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>      pred_cv <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_cv, cv_valid_x)<span class="sc">$</span>Prediction</span>
-<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>      </span>
-<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>      predicted_labels <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
-<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>        pred_cv,</span>
-<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>        <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">6</span>,</span>
-<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>        <span class="at">labels =</span> <span class="fu">levels</span>(train_y)</span>
-<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>      )</span>
-<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>      </span>
-<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Calculate validation accuracy</span></span>
-<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>      fold_accuracies[k] <span class="ot">&lt;-</span> <span class="fu">mean</span>(predicted_labels <span class="sc">==</span> cv_valid_y)</span>
-<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Average accuracy across the five folds</span></span>
-<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a>    results_cv <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
-<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>      results_cv,</span>
-<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
-<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>        <span class="at">mtry =</span> mtry_values[i],</span>
-<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>        <span class="at">nmin =</span> nmin_values[j],</span>
-<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>        <span class="at">cv_accuracy =</span> <span class="fu">mean</span>(fold_accuracies)</span>
-<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a>      )</span>
-<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>results_cv_report <span class="ot">&lt;-</span> results_cv[<span class="fu">order</span>(<span class="sc">-</span>results_cv<span class="sc">$</span>cv_accuracy), ]</span>
-<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(results_cv_report) <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
-<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Predictors per split (mtry)&quot;</span>, <span class="st">&quot;Minimum node size (nmin)&quot;</span>, <span class="st">&quot;CV accuracy&quot;</span></span>
-<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>  results_cv_report,</span>
-<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">4</span>,</span>
-<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
-<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Random Forest tuning results (5-fold CV)&quot;</span></span>
-<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(RLT)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">43201</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Perform an 80/20 stratified data split</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>train_rows <span class="ot">&lt;-</span> caret<span class="sc">::</span><span class="fu">createDataPartition</span>(</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> df<span class="sc">$</span>NObeyesdad,</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">p =</span> <span class="fl">0.80</span>,</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">list =</span> <span class="cn">FALSE</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>train_data <span class="ot">&lt;-</span> df[train_rows, ]</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>test_data <span class="ot">&lt;-</span> df[<span class="sc">-</span>train_rows, ]</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Create stratified folds once so all supervised models use the same assignments.</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>fold_id <span class="ot">&lt;-</span> <span class="fu">integer</span>(<span class="fu">nrow</span>(train_data))</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (cl <span class="cf">in</span> <span class="fu">levels</span>(train_data<span class="sc">$</span>NObeyesdad)) {</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  rows <span class="ot">&lt;-</span> <span class="fu">which</span>(train_data<span class="sc">$</span>NObeyesdad <span class="sc">==</span> cl)</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  fold_id[rows] <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">length</span>(rows)))</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="co"># Prepare data</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>df<span class="sc">$</span>NObeyesdad <span class="ot">&lt;-</span> <span class="fu">as.factor</span>(df<span class="sc">$</span>NObeyesdad) </span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>predictor_names <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(df),</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="st">&quot;NObeyesdad&quot;</span>, <span class="st">&quot;Weight&quot;</span>, <span class="st">&quot;Height&quot;</span>)</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> df<span class="sc">$</span>NObeyesdad <span class="co"># Response</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Reuse the stratified train/test split from the KNN analysis</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>train_index <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(train_rows)</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>train_data <span class="ot">&lt;-</span> df[train_index, ]</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>test_data <span class="ot">&lt;-</span> df[<span class="sc">-</span>train_index, ]</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a><span class="co"># Separate predictors and response</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>train_x <span class="ot">&lt;-</span> train_data[, predictor_names, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>train_y <span class="ot">&lt;-</span> train_data<span class="sc">$</span>NObeyesdad</span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>test_x <span class="ot">&lt;-</span> test_data[, predictor_names, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>test_y <span class="ot">&lt;-</span> test_data<span class="sc">$</span>NObeyesdad</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>mtry_values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">12</span>, <span class="dv">14</span>)</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>nmin_values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>results_cv <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>  <span class="at">mtry =</span> <span class="fu">numeric</span>(),</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>  <span class="at">nmin =</span> <span class="fu">numeric</span>(),</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>  <span class="at">cv_accuracy =</span> <span class="fu">numeric</span>()</span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(mtry_values)) {</span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="fu">seq_along</span>(nmin_values)) {</span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>    fold_accuracies <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">5</span>)</span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (k <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) {</span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Split training and validation</span></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>      cv_train_x <span class="ot">&lt;-</span> train_x[fold_id <span class="sc">!=</span> k, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>      cv_train_y <span class="ot">&lt;-</span> train_y[fold_id <span class="sc">!=</span> k]</span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>      cv_valid_x <span class="ot">&lt;-</span> train_x[fold_id <span class="sc">==</span> k, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>      cv_valid_y <span class="ot">&lt;-</span> train_y[fold_id <span class="sc">==</span> k]</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Random forest</span></span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a>      fit_cv <span class="ot">&lt;-</span> RLT<span class="sc">::</span><span class="fu">RLT</span>(</span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a>        cv_train_x, cv_train_y,</span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a>        <span class="at">model =</span> <span class="st">&quot;classification&quot;</span>,</span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a>        <span class="at">ntrees =</span> <span class="dv">500</span>,</span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a>        <span class="at">mtry =</span> mtry_values[i],</span>
+<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1"></a>        <span class="at">nmin =</span> nmin_values[j],</span>
+<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1"></a>        <span class="at">resample.prob =</span> <span class="dv">1</span>,</span>
+<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1"></a>        <span class="at">replacement =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1"></a>        <span class="at">use.cores =</span> <span class="dv">1</span>,</span>
+<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1"></a>        <span class="at">print.summary =</span> <span class="dv">0</span></span>
+<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Predict the validation observations</span></span>
+<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1"></a>      pred_cv <span class="ot">&lt;-</span> <span class="fu">predict</span>(fit_cv, cv_valid_x)<span class="sc">$</span>Prediction</span>
+<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1"></a>      predicted_labels <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
+<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1"></a>        pred_cv,</span>
+<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1"></a>        <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">6</span>,</span>
+<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1"></a>        <span class="at">labels =</span> <span class="fu">levels</span>(train_y)</span>
+<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1"></a>      </span>
+<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1"></a>      <span class="co"># Calculate validation accuracy</span></span>
+<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1"></a>      fold_accuracies[k] <span class="ot">&lt;-</span> <span class="fu">mean</span>(predicted_labels <span class="sc">==</span> cv_valid_y)</span>
+<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Average accuracy across the five folds</span></span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>    results_cv <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>      results_cv,</span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a>      <span class="fu">data.frame</span>(</span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a>        <span class="at">mtry =</span> mtry_values[i],</span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a>        <span class="at">nmin =</span> nmin_values[j],</span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a>        <span class="at">cv_accuracy =</span> <span class="fu">mean</span>(fold_accuracies)</span>
+<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1"></a>      )</span>
+<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1"></a>results_cv_report <span class="ot">&lt;-</span> results_cv[<span class="fu">order</span>(<span class="sc">-</span>results_cv<span class="sc">$</span>cv_accuracy), ]</span>
+<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(results_cv_report) <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Predictors per split (mtry)&quot;</span>, <span class="st">&quot;Minimum node size (nmin)&quot;</span>, <span class="st">&quot;CV accuracy&quot;</span></span>
+<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>  results_cv_report,</span>
+<span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">4</span>,</span>
+<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
+<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Random Forest tuning results (5-fold CV)&quot;</span></span>
+<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -3132,61 +3111,61 @@ vertical-align: -.125em;
 </div>
 <details class="code-fold">
 <summary>Show the workflow</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>best_rf <span class="ot">&lt;-</span> results_cv[<span class="fu">which.max</span>(results_cv<span class="sc">$</span>cv_accuracy), ]</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Refit</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">43201</span>)</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>final_fit <span class="ot">&lt;-</span> RLT<span class="sc">::</span><span class="fu">RLT</span>(</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  train_x, train_y,</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">model =</span> <span class="st">&quot;classification&quot;</span>,</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">ntrees =</span> <span class="dv">500</span>,</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">mtry =</span> best_rf<span class="sc">$</span>mtry,</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">nmin =</span> best_rf<span class="sc">$</span>nmin,</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">resample.prob =</span> <span class="dv">1</span>,</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">replacement =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">use.cores =</span> <span class="dv">1</span>,</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">print.summary =</span> <span class="dv">0</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>final_pred <span class="ot">&lt;-</span> <span class="fu">predict</span>(final_fit, test_x)<span class="sc">$</span>Prediction</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>final_labels <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  final_pred,</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">6</span>,</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">labels =</span> <span class="fu">levels</span>(train_y)</span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>rf_test_pred <span class="ot">&lt;-</span> final_labels</span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>final_accuracy <span class="ot">&lt;-</span> <span class="fu">mean</span>(final_labels <span class="sc">==</span> test_y)</span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>rf_accuracy <span class="ot">&lt;-</span> final_accuracy</span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>rf_confusion <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="at">Actual =</span> test_y, <span class="at">Predicted =</span> final_labels)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>best_rf <span class="ot">&lt;-</span> results_cv[<span class="fu">which.max</span>(results_cv<span class="sc">$</span>cv_accuracy), ]</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Refit</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">43201</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>final_fit <span class="ot">&lt;-</span> RLT<span class="sc">::</span><span class="fu">RLT</span>(</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  train_x, train_y,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">model =</span> <span class="st">&quot;classification&quot;</span>,</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">ntrees =</span> <span class="dv">500</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">mtry =</span> best_rf<span class="sc">$</span>mtry,</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">nmin =</span> best_rf<span class="sc">$</span>nmin,</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">resample.prob =</span> <span class="dv">1</span>,</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">replacement =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">use.cores =</span> <span class="dv">1</span>,</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">print.summary =</span> <span class="dv">0</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>final_pred <span class="ot">&lt;-</span> <span class="fu">predict</span>(final_fit, test_x)<span class="sc">$</span>Prediction</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>final_labels <span class="ot">&lt;-</span> <span class="fu">factor</span>(</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>  final_pred,</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>  <span class="at">levels =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">6</span>,</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>  <span class="at">labels =</span> <span class="fu">levels</span>(train_y)</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>rf_test_pred <span class="ot">&lt;-</span> final_labels</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>final_accuracy <span class="ot">&lt;-</span> <span class="fu">mean</span>(final_labels <span class="sc">==</span> test_y)</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>rf_accuracy <span class="ot">&lt;-</span> final_accuracy</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>rf_confusion <span class="ot">&lt;-</span> <span class="fu">table</span>(<span class="at">Actual =</span> test_y, <span class="at">Predicted =</span> final_labels)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the workflow</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Metrics for Random Forest</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>TP <span class="ot">&lt;-</span> <span class="fu">diag</span>(rf_confusion)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>precision <span class="ot">&lt;-</span> TP <span class="sc">/</span> <span class="fu">colSums</span>(rf_confusion)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>recall <span class="ot">&lt;-</span> TP <span class="sc">/</span> <span class="fu">rowSums</span>(rf_confusion)</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>f1 <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> (precision <span class="sc">*</span> recall) <span class="sc">/</span> (precision <span class="sc">+</span> recall)</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>class_names <span class="ot">&lt;-</span> <span class="fu">rownames</span>(rf_confusion)</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>rf_metrics <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">Class =</span> class_names,</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">Precision =</span> precision,</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">Recall =</span> recall,</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">F1_Score =</span> f1</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  rf_metrics,</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Random Forest Classification Metrics&quot;</span></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Metrics for Random Forest</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>TP <span class="ot">&lt;-</span> <span class="fu">diag</span>(rf_confusion)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>precision <span class="ot">&lt;-</span> TP <span class="sc">/</span> <span class="fu">colSums</span>(rf_confusion)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>recall <span class="ot">&lt;-</span> TP <span class="sc">/</span> <span class="fu">rowSums</span>(rf_confusion)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>f1 <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> (precision <span class="sc">*</span> recall) <span class="sc">/</span> (precision <span class="sc">+</span> recall)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>class_names <span class="ot">&lt;-</span> <span class="fu">rownames</span>(rf_confusion)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>rf_metrics <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">Class =</span> class_names,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">Precision =</span> precision,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">Recall =</span> recall,</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">F1_Score =</span> f1</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  rf_metrics,</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">3</span>,</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Random Forest Classification Metrics&quot;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
