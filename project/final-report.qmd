@@ -61,9 +61,23 @@ There are 2111 observations and 17 attributes/variables, with them relating to e
 
   - Transportation used (MTRANS)​
 
-- **Others:** Gender, Age, Height, Weight​, Family History of Overweight
+- **Others:** Gender, Age, Height, Weight​, Family History of Overweight, Smoking (SMOKE)
 
-- **Class:** Insufficient Weight, Normal Weight, Overweight Level I, Overweight Level II, Obesity Type I, Obesity Type II and Obesity Type III​
+- **Response:** NObeyesdad
+
+  - Insufficient Weight
+
+  - Normal Weight
+
+  - Overweight Level I
+
+  - Overweight Level II
+
+  - Obesity Type I
+
+  - Obesity Type II
+
+  - Obesity Type III​
 
 The obesity classes were created by calculating the body mass index (BMI)
 
@@ -99,7 +113,7 @@ The authors original data of 485 records were unbalanced, with most observations
 
 ## Data Preparation and Exploration
 
-Since BMI contains `Weight` and `Height`, we remove these two predictors from analysis.
+Since BMI is determined by `Weight` and `Height`, these two predictors were removed from analysis. Categorical predictors were converted into factors. The response, `NObeyesdad`, was converted into an ordered factor because the levels were ordered by BMI.
 
 ```{r}
 # Data preparation
@@ -257,7 +271,7 @@ layout(1)
 par(old_par)
 ```
 
-There is a clear imbalance of responses for the categorical predictors. For the gender chart, the proportion of males appears to seems to increase as obesity level increases (from insufficient weight to obesity type III), but the gender ratio flips between obesity type II and obesity type III. For the family history chart, there appears to be positive trend; the proportion of people with a family history of overweightness increases the obesity level increases. For the CAEC chart, the proportion of people who sometimes consume food between meals increases as the obesity level increases. The remaining variables do not seem to have a clear pattern.
+There is a clear imbalance of responses for the categorical predictors. For the gender chart, the proportion of males appears to increase as obesity level increases (from insufficient weight to obesity type III), but the gender ratio flips between obesity type II and obesity type III. For the family history chart, there appears to be positive trend; the proportion of people with a family history of overweightness increases the obesity level increases. For the CAEC chart, the proportion of people who sometimes consume food between meals increases as the obesity level increases. The remaining variables do not seem to have a clear pattern.
 
 ## Unsupervised Learning
 
@@ -390,11 +404,11 @@ best_hc_sizes <- sort(as.integer(table(best_hc_labels)))
 
 Among the tested linkage methods and cluster counts, `r best_hc_method` with $k = `r best_hc_k`$ had the highest mean silhouette (`r round(best_hc_score, 4)`). Its cluster sizes, from smallest to largest, were `r paste(best_hc_sizes, collapse = ", ")`. The silhouette score should be interpreted alongside these sizes: a strong score for a highly imbalanced partition may not indicate useful subgroups. The table and plot show the results for the other settings. Overall, the results do not provide strong evidence of distinct natural groupings in the lifestyle characteristics.
 
-The extremely imbalanced cluster sizes make the results difficult to interpret meaningfully. Complete linkage produced more balanced groups, but the relatively low silhouette scores suggest that these clusters were not strongly separated. Therefore, hierarchical clustering did not provide strong evidence of distinct natural groupings within the lifestyle characteristics of the dataset.
+We decided on just looking at clusters k = 2 through k = 6, since as the numbers of clusters increase, the cluster sizes become generally more imbalanced and the average silhouette scores across the three methods did not improve in general and if anything decreased (this can be seen in the supplemental). This is especially noticeable with single and average linkage, which tend to produce one large cluster alongside several much smaller clusters. This indicates that increasing the number of clusters may not necessarily improve the clustering structure, as it can lead to smaller, less meaningful groups. The extremely imbalanced cluster sizes make the results difficult to interpret meaningfully. Complete linkage produced more balanced groups, but the relatively low silhouette scores suggest that these clusters were not strongly separated. Therefore, hierarchical clustering did not provide strong evidence of distinct natural groupings within the lifestyle characteristics of the dataset.
 
 ### Spectral Clustering
 
-For a dataset that consists of continuous and categorical predictors, Gower's distance was used to calculate average silhouette. It measures how similar two observations are when there is a mixed dataset (Agar, 2024).
+For a dataset that consists of continuous and categorical predictors, Gower's distance was used to calculate silhouette widths for each observation, and the silhouette widths were averaged for each $k$. Gower's distance measures how dissimilar two observations are when there is a mixed dataset (Agar, 2024). For the `mspec` function in the `SpectralClMixed` package, the default values `starts = 10` and `its = 300` were used. This section alone is computationally expensive; it takes 20 minutes to compute. Increasing the arguments would increase render time. An initial exploration over a small range of $k$ up to 10 yielded weak separation. The range increased to $k = 20$ with even increments to limit the computation time while still being able to assess the trend.
 
 ```{r}
 #| fig-width: 10
@@ -425,7 +439,7 @@ for (i in seq_along(k_vals)){
   spectral.fits[[i]] <- mspec(X, k = k, starts = 10, its = 300)
   
   cluster_sizes <- table(factor(spectral.fits[[i]]$cluster, levels = seq_len(k)))
-  silhouette_value <- silhouette(spectral.fits[[i]]$cluster, gower_distance)
+  silhouette_value <- silhouette(spectral.fits[[i]]$cluster, gower_dist)
   
   comparison$avg_silhouette[i] <- mean(silhouette_value[, "sil_width"])
   comparison$category_wt[i] <- as.numeric(spectral.fits[[i]]$"cat_wt")
@@ -503,15 +517,15 @@ plot_k10 <- ggparcoord(
 plot_k2 + plot_k10
 ```
 
-When increasing `k`, it is difficult to tell if there are distinguished clusters because the lines overlap a lot in the parallel-coordinate plots. $k = 2$ has the highest average silhouette of about `r round(max(comparison$avg_silhouette), digits = 4)`. An average silhouette score near 0 indicates that the observations are close to the boundaries of their cluster and another cluster or that clusters are overlapping, which can be observed from the parallel-coordinate plots (Carrascosa, 2025). From $k = 2$ to $k = 20$, the average silhouette values are either negative or close to 0. Negative average silhouette scores suggest that the observations are closer to another cluster than their assigned cluster, on average.
+When increasing `k`, it is difficult to tell if there are distinguished clusters because the lines overlap a lot in the parallel-coordinate plots. $k = 2$ has the highest average silhouette of about `r round(max(comparison$avg_silhouette), digits = 4)`. An average silhouette score near 0 indicates that the observations are close to the boundaries of their cluster and another cluster or that clusters are overlapping on average, which can be observed from the parallel-coordinate plots (Carrascosa, 2025). From $k = 2$ to $k = 20$, the average silhouette values are either negative or close to 0. Negative average silhouette scores suggest that the observations are closer to another cluster than their assigned cluster, on average.
 
-As $k$ increases, the bt_wt_ss value (ratio of between-cluster sum of squares to within-cluster sum of squares) increases until $k = 8$ and decreases afterwards. $k = 8$ has the highest bt_wt_ss value of `r round(max(comparison$bt_wt_ss), digits = 4)`, which would indicate that the clusters are farther apart from one another compared to the observations within their assigned cluster. However, the low negative average silhouette score means there is weak separation, and the observations are closer to another cluster than their own.
+As $k$ increases, the bt_wt_ss value (ratio of between-cluster sum of squares to within-cluster sum of squares) increases until $k = 8$ and decreases afterwards. $k = 8$ has the highest bt_wt_ss value of `r round(max(comparison$bt_wt_ss), digits = 4)`, which would indicate that the clusters are farther apart from one another compared to the observations within their assigned cluster. However, the negative average silhouette score near zero means there is weak separation, and the observations are closer to another cluster than their own.
 
-Overall, $k = 2$ may seem like the best number of clusters, but the evidence is weak. The parallel-coordinate plot for $k = 2$ is further evidence of overlapping clusters. For $k = 10$, the parallel-coordinate plot has so many overlapping colors to the point where the clusters are not easily identifiable. None of the $k$ values have strong evidence of separated clusters.
+Overall, $k = 2$ may seem like the best number of clusters, but the evidence is weak. The parallel-coordinate plot for $k = 2$ is further evidence of overlapping clusters, and there is an imbalance of cluster sizes. For $k = 10$, the parallel-coordinate plot has so many overlapping colors to the point where the clusters are not easily identifiable. None of the $k$ values have strong evidence of separated clusters.
 
 ## Supervised Learning
 
-To keep the supervised learning methods consistent, the models used the same seed, train/test split (80/20) with the same indices, and mean 5-fold cross validation.
+To keep the supervised learning methods consistent, the models used the same seed, train/test split (80/20) with the same indices, and mean 5-fold cross validation. The response, `NObeyesdad`, was converted into an unordered factor for KNN, Random Forest, and SVM.
 
 ### KNN
 
@@ -1265,7 +1279,7 @@ All three supervised models performed similarly for overall sensitivity, overall
 
 ## Analysis SKILL
 
-GPT-5.6 Luna used a skill from a previous homework assignment, with modifications to fit the project requirements, to run the SVM analysis. We did not experience crashes, and it took the AI agent approximately 5 minutes to analyze the dataset.
+GPT-5.6 Luna used a skill from a previous homework assignment, with modifications to fit the project requirements, to run the SVM analysis. We did not experience crashes, and it took the AI agent approximately 5 minutes to analyze the dataset. The SVM results were verified by checking if `Weight` and `Height` were removed as predictors, preprocessing and tuning used training data only, all three models used the same train/test split, and the final SVM model was selected by its lowest CV error before the model was evaluated on the test set. In addition, rendering the report revealed an undefined `test_accuracy`, which was promptly corrected to `svm_accuracy`.
 
 The refinements to the SKILL file were
 
@@ -1291,7 +1305,7 @@ Overall, our findings suggest that demographics, lifestyle, and behavioral chara
 
 Variable importance results from our Random Forest model show that Gender and Age were the most influential predictors, follow by lifestyle-related factors such as alcohol consumption and family history of overweight. These findings suggest that obesity classifications are associated with multiple demographic, and lifestyle/behavioral characteristics instead of a single lifestyle factor.
 
-However, variable importance does not imply causation, and our results should be interpreted as predictive associations rather than evidence of the characteristics directly causing obesity. All in all, our analysis demonstrates the potential of using statistical and machine learning methods to identify patterns and predict obesity classifications using demographic and lifestyle information. Also, strong accuracy on a random split of a dataset that is 77% synethetic does not mean that the models will generalize well to other populations. Further research/external validation is needed to support these findings and explore the underlying mechanisms linking demographic and lifestyle factors to obesity.
+However, variable importance does not imply causation, and our results should be interpreted as predictive associations rather than evidence of the characteristics directly causing obesity. All in all, our analysis demonstrates the potential of using statistical and machine learning methods to identify patterns and predict obesity classifications using demographic and lifestyle information. Also, strong accuracy on a random split of a dataset that is 77% synthetic does not mean that the models will generalize well to other populations. Further research/external validation is needed to support these findings and explore the underlying mechanisms linking demographic and lifestyle factors to obesity.
 
 ### Limitations
 
@@ -1299,7 +1313,7 @@ The final models were difficult to generalize because the authors synthetically 
 
 ### Possible Improvements
 
-We initially wanted to try dimensional reduction with principal component analysis (PCA), but we realized we were not able to do so with a mixed dataset. For further study, we could find a different method that would be appropriate for our dataset. Since hierarchical clustering and spectral clustering performed terribly, there may be other unsupervised learning methods that would cluster the dataset better. We could test the final models on an external dataset to check for generalizability and test more parameters.
+We initially wanted to try dimensional reduction with principal component analysis (PCA), but we realized we were not able to do so with a mixed dataset. For further study, we could find a different method that would be appropriate for our dataset. Since hierarchical clustering and spectral clustering had weak separation, there may be other unsupervised learning methods that would cluster the dataset better. We could test the final models on an external dataset to check for generalizability and test more parameters.
 
 ### Team Member Contribution
 
