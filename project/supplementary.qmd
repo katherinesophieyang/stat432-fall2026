@@ -39,14 +39,18 @@ df[cat_cols] <- lapply(df[cat_cols], factor)
 df$CAEC <- ordered(df$CAEC, levels = c("no", "Sometimes", "Frequently", "Always"))
 df$CALC <- ordered(df$CALC, levels = c("no", "Sometimes", "Frequently", "Always"))
 X <- df[, setdiff(names(df), c("NObeyesdad", "Weight", "Height")), drop = FALSE]
-X <- X[, !names(X) %in% c("Weight", "Height")]
+
 # Find the best number of cluster (k)
 k_vals <- seq(from = 2, to = 20, by = 2)
 gower_distance <- daisy(X, metric = "gower")
 
 # Initialize
 spectral.fits <- vector("list", length(k_vals))
-cluster_size_rows <- vector("list", length(k_vals))
+cluster_size_counts <- matrix(
+  NA_integer_,
+  nrow = length(k_vals),
+  ncol = max(k_vals)
+)
 comparison <- data.frame(
   k = k_vals,
   avg_silhouette = NA_real_,
@@ -62,11 +66,7 @@ for (i in seq_along(k_vals)){
   spectral.fits[[i]] <- mspec(X, k = k, starts = 10, its = 300)
   
   cluster_sizes <- table(factor(spectral.fits[[i]]$cluster, levels = seq_len(k)))
-  cluster_size_rows[[i]] <- data.frame(
-    k = k,
-    Cluster = seq_len(k),
-    Observations = as.integer(cluster_sizes)
-  )
+  cluster_size_counts[i, seq_len(k)] <- as.integer(cluster_sizes)
   silhouette_value <- silhouette(spectral.fits[[i]]$cluster, gower_distance)
   
   comparison$avg_silhouette[i] <- mean(silhouette_value[, "sil_width"])
@@ -74,7 +74,12 @@ for (i in seq_along(k_vals)){
   comparison$bt_wt_ss[i] <- as.numeric(spectral.fits[[i]]$"bt/wt_ss")
   comparison$smallest_cluster[i] <- min(cluster_sizes)
 }
-cluster_size_table <- do.call(rbind, cluster_size_rows)
+cluster_size_table <- data.frame(
+  k = k_vals,
+  cluster_size_counts,
+  check.names = FALSE
+)
+names(cluster_size_table) <- c("k", paste("Cluster", seq_len(max(k_vals))))
 ```
 
 #### Spectral Cluster Sizes
@@ -83,7 +88,9 @@ cluster_size_table <- do.call(rbind, cluster_size_rows)
 knitr::kable(
   cluster_size_table,
   row.names = FALSE,
-  caption = "Number of observations in each spectral cluster for every tested k"
+  na = "",
+  align = c("r", rep("r", max(k_vals))),
+  caption = "Cluster sizes for each tested k (blank means the cluster is not present)"
 )
 ```
 
@@ -127,6 +134,90 @@ parallel_plots <- lapply(plot_k_values, function(k) {
 patchwork::wrap_plots(parallel_plots, ncol = 4, nrow = 2)
 ```
 
+### Hierarchical Clustering
+
+```{r}
+library(cluster)
+library(ggplot2)
+library(knitr)
+
+# Linkage methods
+methods <- c("complete", "single", "average")
+
+# Number of clusters to evaluate
+k_values <- 2:10
+
+# Store silhouette results
+silhouette_results <- data.frame()
+
+for (method in methods) {
+
+  # Perform hierarchical clustering
+  hc <- hclust(gower_distance, method = method)
+
+  for (k in k_values) {
+
+    # Assign observations to clusters
+    clusters <- cutree(hc, k = k)
+
+    # Calculate average silhouette
+    sil <- silhouette(clusters, gower_distance)
+    avg_sil <- mean(sil[, 3])
+
+    silhouette_results <- rbind(
+      silhouette_results,
+      data.frame(
+        Method = method,
+        K = k,
+        Silhouette = avg_sil
+      )
+    )
+  }
+}
+
+# Plot results
+ggplot(silhouette_results,
+       aes(x = K, y = Silhouette, color = Method,
+           group = Method)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_x_continuous(breaks = k_values) +
+  labs(
+    title = "Hierarchical Clustering: Silhouette Scores by K",
+    x = "Number of Clusters (K)",
+    y = "Average Silhouette Score",
+    color = "Linkage Method"
+  ) +
+  theme_minimal()
+
+cluster_sizes <- data.frame()
+
+for (method in methods) {
+  hc <- hclust(gower_distance, method = method)
+
+  for (k in k_values) {
+    clusters <- cutree(hc, k = k)
+    sizes <- as.numeric(table(clusters))
+
+    cluster_sizes <- rbind(
+      cluster_sizes,
+      data.frame(
+        Method = method,
+        K = k,
+        Cluster_Sizes = paste(sizes, collapse = ", ")
+      )
+    )
+  }
+}
+
+kable(
+  cluster_sizes,
+  col.names = c("Method", "Number of Clusters (K)", "Cluster Sizes"),
+  caption = "Cluster Sizes Across Hierarchical Clustering Methods"
+)
+```
+As the number of clusters increase, the more imbalanced the cluster sizes generally are. Silhouette averages also in general do not improve. Therefore, we just evaluate cluster k = 2 through k = 6.
+
 ## Supervised Learning
 
 ### Random Forest
@@ -136,14 +227,14 @@ library(RLT)
 library(caret)
 set.seed(43201)
 
-# Perform a 80/20 data split
+# Perform an 80/20 stratified data split
 train_rows <- caret::createDataPartition(
   y = df$NObeyesdad,
   p = 0.80,
   list = FALSE
 )
 train_data <- df[train_rows, ]
-test_data  <- df[-train_rows, ]
+test_data <- df[-train_rows, ]
 
 # Create stratified folds once so all supervised models use the same assignments.
 fold_id <- integer(nrow(train_data))
@@ -151,6 +242,7 @@ for (cl in levels(train_data$NObeyesdad)) {
   rows <- which(train_data$NObeyesdad == cl)
   fold_id[rows] <- sample(rep(1:5, length.out = length(rows)))
 }
+
 # Prepare data
 df$NObeyesdad <- as.factor(df$NObeyesdad) 
 predictor_names <- setdiff(
